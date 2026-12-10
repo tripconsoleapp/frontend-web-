@@ -32,6 +32,7 @@ import { KeralaLocation, formatDuration, getKeralaLocation } from "@/lib/kerala-
 import { GeocodedPlace, isWithinKeralaBounds, reverseGeocode } from "@/lib/geocoding";
 import { useRoadRoute } from "@/lib/use-road-route";
 import { PILGRIMAGE_DESTINATIONS } from "@/lib/pilgrimage-destinations";
+import { resolveCanonicalDestinationId } from "@/lib/destination-resolution";
 import { getBackendTripId, getBasicsSummary, getDestinationsSummary, getReviewReturnHref, saveDestinationsSummary } from "@/lib/listing-draft";
 import { mergeMapPlannerDatesIntoBasics, readAndConsumeMapPlannerHandoff } from "@/lib/map-planner-handoff";
 import { useTripMode } from "@/lib/use-trip-mode";
@@ -83,6 +84,7 @@ export function DestinationsFlow({
   startLng,
   templateId,
   templateName,
+  tripId,
 }: {
   /** Legacy path: a KERALA_LOCATIONS id, still sent by Template Review's
    *  "Edit Route" link (lib/template-route.ts resolves templates against
@@ -97,6 +99,9 @@ export function DestinationsFlow({
   startLng?: number;
   templateId?: string;
   templateName?: string;
+  /** The `?tripId=` query param from a dashboard "Continue Setup" link —
+   *  forwarded to CreateStepper. See create-stepper.tsx. */
+  tripId?: string;
 }) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
@@ -227,7 +232,7 @@ export function DestinationsFlow({
 
     if (!hasExplicitStart) {
       setHandoffStart({
-        id: handoff.start.id,
+        id: resolveCanonicalDestinationId(handoff.start),
         name: handoff.start.name,
         district: handoff.start.district,
         x: 0,
@@ -242,7 +247,7 @@ export function DestinationsFlow({
         current.length > 0
           ? current
           : handoff.destinations.map((d) => ({
-              id: d.id,
+              id: resolveCanonicalDestinationId(d),
               name: d.name,
               district: d.district,
               x: 0,
@@ -440,7 +445,7 @@ export function DestinationsFlow({
           return;
         }
         setCustomStart({
-          id: place.id,
+          id: resolveCanonicalDestinationId(place),
           name: place.name,
           district: place.district,
           x: 0,
@@ -466,6 +471,13 @@ export function DestinationsFlow({
    *  but Discovery Engine awaits it to show accurate success/error feedback
    *  rather than assuming success just because this didn't throw. */
   async function handleModalSubmit(stop: DestinationStop): Promise<boolean> {
+    // Resolve a freshly geocoded/picked id (e.g. "popular-kochi", or a raw
+    // Nominatim id for a search result named "Alappuzha") back to this
+    // app's canonical catalog id *before* it's persisted anywhere, so the
+    // Services step always looks up hotel/restaurant/activity inventory
+    // under the same id the catalogs are keyed by. A genuinely custom
+    // destination with no catalog match keeps its original id untouched.
+    stop = { ...stop, id: resolveCanonicalDestinationId(stop) };
     if (backendTripId) {
       setDrawerSubmitting(true);
       setSyncError(null);
@@ -660,7 +672,7 @@ export function DestinationsFlow({
         className="flex flex-col gap-3 lg:min-h-0 lg:flex-1"
       >
         <motion.div variants={item} className="shrink-0">
-          <CreateStepper activeIndex={1} />
+          <CreateStepper activeIndex={1} tripId={tripId} />
         </motion.div>
 
         <motion.div variants={item} className="shrink-0 flex flex-col gap-1">

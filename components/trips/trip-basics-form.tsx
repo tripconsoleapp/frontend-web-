@@ -116,6 +116,7 @@ export function TripBasicsForm({
   initialMode,
   initialEntry,
   resetDraft,
+  tripId,
 }: {
   template?: Template;
   participants?: string;
@@ -128,6 +129,10 @@ export function TripBasicsForm({
    *  or scheduled-trip path), so those keep loading the existing draft
    *  exactly as before. */
   resetDraft?: boolean;
+  /** The `?tripId=` query param from a dashboard "Continue Setup" link —
+   *  forwarded to CreateStepper so it can tell whether this browser's
+   *  session actually holds that trip. See create-stepper.tsx. */
+  tripId?: string;
 }) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
@@ -430,7 +435,7 @@ export function TripBasicsForm({
     <div className="-mx-10 -my-10 min-h-[calc(100vh-2px)] bg-[#FAF8F4] px-10 py-10 xl:-mx-14 xl:-my-12 xl:px-14 xl:py-12">
       <motion.div variants={container} initial="hidden" animate="show" className="flex flex-col gap-8">
         <motion.div variants={item}>
-          <CreateStepper activeIndex={0} />
+          <CreateStepper activeIndex={0} tripId={tripId} />
         </motion.div>
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-10 lg:grid-cols-5 lg:gap-12">

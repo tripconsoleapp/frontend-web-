@@ -9,6 +9,7 @@ import {
   getStatusAction,
   getStatusBadgeClass,
   getStatusLabel,
+  getTripActionHref,
 } from "@/lib/mock-trips";
 
 function getAmount(trip: Trip) {
@@ -28,19 +29,6 @@ function getAmount(trip: Trip) {
     return { label: "Amount Settled", value: trip.amountSettled };
   }
   return null;
-}
-
-function getActionHref(trip: Trip) {
-  switch (trip.status) {
-    case "draft":
-      return `/trips/${trip.id}/edit`;
-    case "submitted":
-      return `/trips/${trip.id}/track`;
-    case "verified":
-      return `/trips/${trip.id}/pay`;
-    default:
-      return `/trips/${trip.id}/receipt`;
-  }
 }
 
 export function TripCard({ trip }: { trip: Trip }) {
@@ -124,7 +112,7 @@ export function TripCard({ trip }: { trip: Trip }) {
           )}
 
           <Link
-            href={getActionHref(trip)}
+            href={getTripActionHref(trip)}
             className={cn(
               "rounded-full px-4 py-2 font-body text-base font-semibold",
               trip.status === "verified"

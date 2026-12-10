@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trip.Console — Frontend
+
+Trip.Console is a Next.js (App Router) frontend for planning and booking group trips across Kerala — trip creation (Basics → Destinations → Services → Itinerary → Review), hotel/restaurant/activity/vehicle booking, the Discovery Engine, pilgrimage-mode trips, operator/organizer consoles, and the Documents Center.
 
 ## Getting Started
 
-First, run the development server:
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Copy the example file and fill it in:
+
+```bash
+cp .env.local.example .env.local
+```
+
+`.env.local` is gitignored — it is never committed, and you should never commit real values into it. It currently defines two variables (see the comments in `.env.local.example` for full detail on each):
+
+- `NEXT_PUBLIC_API_BASE_URL` — base URL of the TripConsole backend API (e.g. `http://localhost:4000/api/v1`), used whenever demo mode (below) is off.
+- `NEXT_PUBLIC_DEMO_MODE` — set to exactly `true` to run the frontend entirely against its built-in mock/demo backend (`lib/demo-backend.ts`), with no real backend, PostgreSQL, or Memurai required.
+
+#### Demo mode (recommended for frontend-only work)
+
+```bash
+# .env.local
+NEXT_PUBLIC_DEMO_MODE=true
+```
+
+With this set, every backend request is answered locally by `lib/demo-backend.ts`, the login screen gains a "Continue in Demo Mode" option, and the full set of supported mock flows (trip creation, hotel/restaurant/activity/vehicle booking, Discovery Engine, pilgrimage mode, Documents Center, operator/organizer consoles, etc.) works without any other services running.
+
+Leaving `NEXT_PUBLIC_DEMO_MODE` unset (or set to anything other than `true`) keeps the app on the real-backend path: it will call `NEXT_PUBLIC_API_BASE_URL` directly, so a separately running TripConsole backend is required for backend-dependent features to work. Pages/flows that depend on that backend will not function correctly without one running and reachable at that URL.
+
+### 3. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Other scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build   # production build (also used for CI/type-safety verification)
+npm run start   # run a production build
+npm run lint    # ESLint
+```
 
-## Learn More
+## Notes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load fonts.
+- To learn more about Next.js itself: [Next.js Documentation](https://nextjs.org/docs) · [Learn Next.js](https://nextjs.org/learn).

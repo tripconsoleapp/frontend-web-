@@ -46,7 +46,7 @@ const ICONS: Record<ServiceId, typeof Car> = {
   activities: Ticket,
 };
 
-export function ServicesForm({ template }: { template?: string }) {
+export function ServicesForm({ template, tripId }: { template?: string; tripId?: string }) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
   const { passengerCount, isIndividual, participantBreakdown, ready: tripReady } = useTripContext();
@@ -163,7 +163,7 @@ export function ServicesForm({ template }: { template?: string }) {
 
   return (
     <div className="flex flex-col gap-8 pb-28">
-      <CreateStepper activeIndex={2} />
+      <CreateStepper activeIndex={2} tripId={tripId} />
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>

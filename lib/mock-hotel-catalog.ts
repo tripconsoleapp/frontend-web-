@@ -74,7 +74,21 @@ const IMG = {
     "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80",
   roomHeritage:
     "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80",
+  budgetRoom:
+    "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=900&q=80",
+  hillsideAlt:
+    "https://images.unsplash.com/photo-1585640036119-ce2bf9c502d8?auto=format&fit=crop&w=1200&q=80",
+  backwaterAlt:
+    "https://images.unsplash.com/photo-1704365159747-1f7b8913044f?auto=format&fit=crop&w=1200&q=80",
+  marinaFront:
+    "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
 };
+
+/** Demo-only — illustrative indicative pricing/room data, not a live rate
+ *  feed. Mirrors the budget/standard/premium/luxury spread requested for
+ *  the frontend demo; see the matching entries (shared id where the same
+ *  property is also offered in lib/hotel-booking-data.ts's standalone
+ *  flow) for cross-catalog consistency. */
 
 function deluxeDouble(price: number, view: string): RoomType {
   return {
@@ -117,6 +131,21 @@ function standardTwin(price: number): RoomType {
     amenities: ["Fan Cooled"],
     pricePerNight: price,
     imageUrl: IMG.roomHeritage,
+  };
+}
+
+function luxurySuite(price: number, view: string): RoomType {
+  return {
+    id: "luxury-suite",
+    name: "Luxury Suite",
+    sleeps: 3,
+    beds: "1 King Bed + Sofa Bed",
+    view,
+    breakfastIncluded: true,
+    cancellation: "free",
+    amenities: ["AC", "Wi-Fi", "Living Area", "Premium Toiletries", "Butler Service"],
+    pricePerNight: price,
+    imageUrl: IMG.luxuryNight,
   };
 }
 
@@ -174,6 +203,53 @@ export const HOTELS: Hotel[] = [
       familySuite(2900, "Garden view"),
     ],
   },
+  {
+    id: "munnar-valley-lodge",
+    destinationId: "munnar",
+    name: "Munnar Valley Lodge",
+    propertyType: "Hotel",
+    locationLabel: "Munnar · 3.2 km from center",
+    distanceFromCenterKm: 3.2,
+    rating: 3.8,
+    ratingLabel: "Good",
+    reviewCount: 46,
+    ratingBreakdown: { cleanliness: 3.9, location: 3.6, service: 3.9 },
+    description:
+      "A straightforward budget hotel on the Munnar-Kochi road, geared toward travelers who want a clean, no-frills base for sightseeing.",
+    amenities: ["Wi-Fi", "Parking", "Hot Water"],
+    heroImage: IMG.budgetRoom,
+    galleryImages: [],
+    reviews: [
+      { author: "Suresh K.", date: "Mar 2024", text: "Basic but clean, and good value for a short stopover." },
+    ],
+    freeCancellationAvailable: false,
+    rooms: [standardTwin(1500), familySuite(2400, "Road view")],
+  },
+  {
+    id: "cloud-nine-luxury-resort",
+    destinationId: "munnar",
+    name: "Cloud Nine Luxury Resort",
+    propertyType: "Resort",
+    locationLabel: "Munnar · 4.8 km from center",
+    distanceFromCenterKm: 4.8,
+    rating: 4.9,
+    ratingLabel: "Exceptional",
+    reviewCount: 61,
+    ratingBreakdown: { cleanliness: 4.9, location: 4.8, service: 5.0 },
+    description:
+      "A luxury hillside resort above the cloud line, with private-pool villas and a spa overlooking the tea valley — demo listing for the premium end of the Munnar range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Parking", "Restaurant", "AC", "Power Backup", "Room Service", "Butler Service"],
+    heroImage: IMG.hillsideAlt,
+    galleryImages: [IMG.viewGoldenTerrace, IMG.poolCabanaDusk],
+    reviews: [
+      { author: "Devika R.", date: "Jan 2024", text: "Worth every rupee — the private pool villa and the valley views were unmatched." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(9500, "Valley view"),
+      luxurySuite(14500, "Cloud-line view"),
+    ],
+  },
 
   // ---------- Alleppey ----------
   {
@@ -226,6 +302,51 @@ export const HOTELS: Hotel[] = [
       familySuite(7200, "Canal view"),
     ],
   },
+  {
+    id: "backwater-budget-stay",
+    destinationId: "alleppey",
+    name: "Backwater Budget Stay",
+    propertyType: "Homestay",
+    locationLabel: "Alleppey · 4.8 km from center",
+    distanceFromCenterKm: 4.8,
+    rating: 3.7,
+    ratingLabel: "Good",
+    reviewCount: 39,
+    ratingBreakdown: { cleanliness: 3.8, location: 3.5, service: 3.9 },
+    description:
+      "A simple, affordable homestay set back from the main canal road, with easy access to the houseboat jetty for budget-conscious groups.",
+    amenities: ["Wi-Fi", "Parking"],
+    heroImage: IMG.genericHotel,
+    galleryImages: [],
+    reviews: [],
+    freeCancellationAvailable: false,
+    rooms: [standardTwin(1300), familySuite(2100, "Garden view")],
+  },
+  {
+    id: "emerald-houseboat-resort",
+    destinationId: "alleppey",
+    name: "Emerald Houseboat Resort",
+    propertyType: "Resort",
+    locationLabel: "Alleppey · On the Punnamada backwaters",
+    distanceFromCenterKm: 5.5,
+    rating: 4.9,
+    ratingLabel: "Exceptional",
+    reviewCount: 57,
+    ratingBreakdown: { cleanliness: 4.9, location: 4.9, service: 4.8 },
+    description:
+      "A luxury waterfront resort with stilted villas on the Punnamada backwaters and a private houseboat for guest cruises — demo listing for the premium end of the Alleppey range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Restaurant", "AC", "Power Backup", "Room Service", "Private Jetty"],
+    heroImage: IMG.backwaterAlt,
+    galleryImages: [IMG.paddyFieldPool, IMG.dining],
+    reviews: [
+      { author: "Kavya S.", date: "Feb 2024", text: "The private houseboat cruise included with the stay was the highlight of our trip." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(9800, "Backwater view"),
+      luxurySuite(15200, "Backwater view"),
+    ],
+  },
 
   // ---------- Thekkady ----------
   {
@@ -275,6 +396,52 @@ export const HOTELS: Hotel[] = [
     freeCancellationAvailable: false,
     rooms: [standardTwin(1700), familySuite(2700, "Forest view")],
   },
+  {
+    id: "thekkady-town-hotel",
+    destinationId: "thekkady",
+    name: "Thekkady Town Hotel",
+    propertyType: "Hotel",
+    locationLabel: "Thekkady · 1.1 km from center",
+    distanceFromCenterKm: 1.1,
+    rating: 4.0,
+    ratingLabel: "Good",
+    reviewCount: 58,
+    ratingBreakdown: { cleanliness: 4.0, location: 4.2, service: 3.9 },
+    description: "A dependable mid-range hotel in Thekkady town, a short drive from the Periyar reserve gate.",
+    amenities: ["Wi-Fi", "Parking", "Restaurant", "AC", "Room Service"],
+    heroImage: IMG.genericHotel,
+    galleryImages: [IMG.dining],
+    reviews: [
+      { author: "Reshma P.", date: "Nov 2023", text: "Comfortable rooms and an easy base for visiting the reserve." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [standardTwin(2200), deluxeDouble(3200, "Garden view")],
+  },
+  {
+    id: "cardamom-county-luxury-resort",
+    destinationId: "thekkady",
+    name: "Cardamom County Luxury Resort",
+    propertyType: "Resort",
+    locationLabel: "Thekkady · 3.5 km from center",
+    distanceFromCenterKm: 3.5,
+    rating: 4.8,
+    ratingLabel: "Exceptional",
+    reviewCount: 49,
+    ratingBreakdown: { cleanliness: 4.8, location: 4.7, service: 4.9 },
+    description:
+      "A luxury plantation resort with private pool cottages set inside a working cardamom and pepper estate — demo listing for the premium end of the Thekkady range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Parking", "Restaurant", "AC", "Power Backup", "Room Service"],
+    heroImage: IMG.poolCabanaDusk,
+    galleryImages: [IMG.hillCottagesPool, IMG.dining],
+    reviews: [
+      { author: "Nikhil J.", date: "Dec 2023", text: "The plantation cottages are stunning and breakfast was easily the best of our trip." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(8800, "Plantation view"),
+      luxurySuite(13500, "Plantation view"),
+    ],
+  },
 
   // ---------- Wayanad ----------
   {
@@ -316,6 +483,52 @@ export const HOTELS: Hotel[] = [
     reviews: [],
     freeCancellationAvailable: false,
     rooms: [standardTwin(1600), familySuite(2500, "Plantation view")],
+  },
+  {
+    id: "wayanad-valley-hotel",
+    destinationId: "wayanad",
+    name: "Wayanad Valley Hotel",
+    propertyType: "Hotel",
+    locationLabel: "Wayanad · 2.2 km from center",
+    distanceFromCenterKm: 2.2,
+    rating: 4.0,
+    ratingLabel: "Good",
+    reviewCount: 52,
+    ratingBreakdown: { cleanliness: 4.1, location: 4.0, service: 4.0 },
+    description: "A straightforward hill-town hotel with valley-facing rooms, a convenient base for sanctuary visits.",
+    amenities: ["Wi-Fi", "Parking", "Restaurant", "AC"],
+    heroImage: IMG.genericHotel,
+    galleryImages: [IMG.viewGoldenTerrace],
+    reviews: [
+      { author: "Manoj T.", date: "Oct 2023", text: "Good value, clean rooms, and close enough to the sanctuary for an early safari." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [standardTwin(2000), deluxeDouble(3100, "Hill view")],
+  },
+  {
+    id: "vythiri-rainforest-luxury-resort",
+    destinationId: "wayanad",
+    name: "Vythiri Rainforest Luxury Resort",
+    propertyType: "Resort",
+    locationLabel: "Wayanad · 6.0 km from center",
+    distanceFromCenterKm: 6.0,
+    rating: 4.9,
+    ratingLabel: "Exceptional",
+    reviewCount: 44,
+    ratingBreakdown: { cleanliness: 4.9, location: 4.9, service: 4.8 },
+    description:
+      "A luxury rainforest resort with elevated treetop villas and a canopy spa deck — demo listing for the premium end of the Wayanad range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Parking", "Restaurant", "AC", "Power Backup", "Room Service"],
+    heroImage: IMG.hillCottagesPool,
+    galleryImages: [IMG.viewGoldenTerrace, IMG.dining],
+    reviews: [
+      { author: "Alisha F.", date: "Jan 2024", text: "Waking up in a treetop villa surrounded by rainforest was unreal." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(9200, "Rainforest view"),
+      luxurySuite(14000, "Rainforest view"),
+    ],
   },
 
   // ---------- Kovalam ----------
@@ -362,6 +575,120 @@ export const HOTELS: Hotel[] = [
     rooms: [
       { ...deluxeDouble(3400, "Courtyard view"), id: "heritage-double", name: "Heritage Double Room", imageUrl: IMG.roomHeritage },
       standardTwin(2200),
+    ],
+  },
+  {
+    id: "kovalam-beach-budget-inn",
+    destinationId: "kovalam",
+    name: "Kovalam Beach Budget Inn",
+    propertyType: "Hotel",
+    locationLabel: "Kovalam · 1.8 km from center",
+    distanceFromCenterKm: 1.8,
+    rating: 3.8,
+    ratingLabel: "Good",
+    reviewCount: 64,
+    ratingBreakdown: { cleanliness: 3.8, location: 3.7, service: 3.9 },
+    description: "A simple, affordable inn a short auto ride from Lighthouse Beach, popular with backpacker groups.",
+    amenities: ["Wi-Fi", "Parking", "Hot Water"],
+    heroImage: IMG.budgetRoom,
+    galleryImages: [],
+    reviews: [],
+    freeCancellationAvailable: false,
+    rooms: [standardTwin(1800), familySuite(2800, "Street view")],
+  },
+  {
+    id: "azure-coast-luxury-resort",
+    destinationId: "kovalam",
+    name: "Azure Coast Luxury Resort",
+    propertyType: "Resort",
+    locationLabel: "Kovalam · Beachfront",
+    distanceFromCenterKm: 0.3,
+    rating: 4.9,
+    ratingLabel: "Exceptional",
+    reviewCount: 72,
+    ratingBreakdown: { cleanliness: 4.9, location: 5.0, service: 4.8 },
+    description:
+      "A luxury beachfront resort directly on Lighthouse Beach, with infinity pool, spa and private cabanas — demo listing for the premium end of the Kovalam range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Restaurant", "AC", "Power Backup", "Room Service", "Beachfront"],
+    heroImage: IMG.poolCabanaDusk,
+    galleryImages: [IMG.paddyFieldPool, IMG.dining],
+    reviews: [
+      { author: "Rohan V.", date: "Feb 2024", text: "Right on the beach with an incredible infinity pool — pricey but worth it for a special trip." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(11500, "Sea view"),
+      luxurySuite(17500, "Sea view"),
+    ],
+  },
+
+  // ---------- Kochi ----------
+  {
+    id: "kochi-city-budget-inn",
+    destinationId: "kochi",
+    name: "Kochi City Budget Inn",
+    propertyType: "Hotel",
+    locationLabel: "Kochi · 2.6 km from Fort Kochi",
+    distanceFromCenterKm: 2.6,
+    rating: 3.7,
+    ratingLabel: "Good",
+    reviewCount: 58,
+    ratingBreakdown: { cleanliness: 3.8, location: 3.6, service: 3.8 },
+    description: "A simple city hotel close to the Ernakulam boat jetty, a practical base for an overnight stop before or after the rest of the route.",
+    amenities: ["Wi-Fi", "Parking", "Hot Water", "AC"],
+    heroImage: IMG.budgetRoom,
+    galleryImages: [],
+    reviews: [],
+    freeCancellationAvailable: false,
+    rooms: [standardTwin(1600), familySuite(2600, "City view")],
+  },
+  {
+    id: "fort-kochi-heritage-inn",
+    destinationId: "kochi",
+    name: "Fort Kochi Heritage Inn",
+    propertyType: "Heritage Stay",
+    locationLabel: "Kochi · 400 m from Chinese Fishing Nets",
+    distanceFromCenterKm: 0.4,
+    rating: 4.5,
+    ratingLabel: "Excellent",
+    reviewCount: 241,
+    ratingBreakdown: { cleanliness: 4.6, location: 4.8, service: 4.3 },
+    description: "A restored Dutch-era townhouse in Fort Kochi's heritage quarter, a short stroll from the waterfront.",
+    amenities: ["Wi-Fi", "Restaurant", "Parking", "AC", "Laundry"],
+    heroImage: IMG.roomHeritage,
+    galleryImages: [IMG.luxuryNight, IMG.dining],
+    reviews: [
+      { author: "Arjun M.", date: "Sep 2023", text: "Full of old-world charm — the courtyard rooms are gorgeous and the location can't be beaten." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      { ...deluxeDouble(4400, "Courtyard view"), id: "heritage-double", name: "Heritage Double Room", imageUrl: IMG.roomHeritage },
+      { ...luxurySuite(6900, "Courtyard view"), id: "courtyard-suite", name: "Courtyard Suite" },
+    ],
+  },
+  {
+    id: "kochi-marina-luxury-resort",
+    destinationId: "kochi",
+    name: "Kochi Marina Luxury Resort",
+    propertyType: "Resort",
+    locationLabel: "Kochi · Marine Drive waterfront",
+    distanceFromCenterKm: 1.0,
+    rating: 4.8,
+    ratingLabel: "Exceptional",
+    reviewCount: 88,
+    ratingBreakdown: { cleanliness: 4.8, location: 4.9, service: 4.7 },
+    description:
+      "A luxury waterfront resort on Marine Drive with harbor-view suites and a rooftop infinity pool — demo listing for the premium end of the Kochi range.",
+    amenities: ["Pool", "Spa", "Wi-Fi", "Restaurant", "AC", "Power Backup", "Room Service", "Elevator"],
+    heroImage: IMG.marinaFront,
+    galleryImages: [IMG.poolDusk2, IMG.dining],
+    reviews: [
+      { author: "Sneha V.", date: "Mar 2024", text: "The harbor views from the rooftop pool at sunset were unbeatable." },
+    ],
+    freeCancellationAvailable: true,
+    rooms: [
+      deluxeDouble(12000, "Marina view"),
+      luxurySuite(18000, "Marina view"),
     ],
   },
 

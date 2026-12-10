@@ -22,7 +22,7 @@ function submitErrorMessage(err: unknown): string {
   return err.message || "Could not submit your trip. Please try again.";
 }
 
-export function FinalReview() {
+export function FinalReview({ tripId }: { tripId?: string } = {}) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
   const trip = useTripContext();
@@ -44,7 +44,7 @@ export function FinalReview() {
   if (!services || !itinerary) {
     return (
       <div className="flex flex-col gap-6">
-        <CreateStepper activeIndex={4} />
+        <CreateStepper activeIndex={4} tripId={tripId} />
         <div className="h-64 animate-pulse rounded-2xl bg-navy/[0.04]" />
       </div>
     );
@@ -96,7 +96,7 @@ export function FinalReview() {
 
   return (
     <div className="flex flex-col gap-8 pb-28">
-      <CreateStepper activeIndex={4} />
+      <CreateStepper activeIndex={4} tripId={tripId} />
 
       <div>
         <p className="font-body text-sm font-semibold uppercase tracking-wide text-orange">Final Review</p>

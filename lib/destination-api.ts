@@ -12,8 +12,7 @@
 
 import type { ApiFetchOptions } from "@/lib/api-client";
 import type { DestinationStop } from "@/components/trips/itinerary-stop-card";
-import { KERALA_LOCATIONS } from "@/lib/kerala-locations";
-import { PILGRIMAGE_DESTINATIONS } from "@/lib/pilgrimage-destinations";
+import { findCanonicalDestinationByName } from "@/lib/destination-resolution";
 
 type AuthedFetch = <T>(path: string, options?: ApiFetchOptions) => Promise<T>;
 
@@ -31,16 +30,15 @@ export interface BackendDestination {
   [key: string]: unknown;
 }
 
-/** This app's destinations are always chosen from the fixed Kerala/pilgrimage
- *  catalogs (see add-destination-drawer.tsx — there is no free-text custom
- *  location entry), so a hydrated backend row can always be matched back to
- *  its catalog entry by name to recover district/x/y for the illustrated
- *  map. lat/lng come from the backend record itself, not the catalog. */
+/** A hydrated backend row is matched back to its catalog entry by name (not
+ *  id — the backend never stores this app's frontend ids, only the display
+ *  name/lat/lng — see toCreateDestinationDto below) to recover district/x/y
+ *  for the illustrated map. lat/lng come from the backend record itself,
+ *  not the catalog. Alias-aware (e.g. a row saved as "Alappuzha" still
+ *  matches the "alleppey" catalog entry) via lib/destination-resolution.ts,
+ *  so a resumed trip doesn't lose the id resolution it had before reload. */
 function findCatalogLocationByName(name: string) {
-  return (
-    KERALA_LOCATIONS.find((loc) => loc.name === name) ??
-    PILGRIMAGE_DESTINATIONS.find((loc) => loc.name === name)
-  );
+  return findCanonicalDestinationByName(name);
 }
 
 /** CreateTripDestinationDto has no `nights` field — only `stayDurationHours`.

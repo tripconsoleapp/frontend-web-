@@ -181,6 +181,42 @@ function templeTownVegMenu(): MenuCategory[] {
   ];
 }
 
+function cafeMenu(): MenuCategory[] {
+  return [
+    {
+      id: "starters",
+      name: "Light Bites",
+      items: [
+        { id: "veg-sandwich", name: "Grilled Veg Sandwich", description: "Grilled sandwich with fresh vegetables and cheese", price: 150, diet: "veg", imageUrl: IMG.cozyInterior },
+      ],
+    },
+    {
+      id: "main-course",
+      name: "Mains",
+      items: [
+        { id: "pasta-arrabiata", name: "Pasta Arrabiata", description: "Penne in a spicy tomato sauce", price: 260, diet: "veg", popular: true, imageUrl: IMG.fineDining },
+        { id: "chicken-sandwich", name: "Grilled Chicken Sandwich", description: "Grilled chicken breast with lettuce and mustard mayo", price: 220, diet: "non-veg", imageUrl: IMG.burger },
+        { id: "club-sandwich", name: "Club Sandwich", description: "Triple-layer sandwich with egg, chicken and vegetables", price: 230, diet: "non-veg", popular: true, imageUrl: IMG.burger },
+      ],
+    },
+    {
+      id: "desserts",
+      name: "Bakes & Desserts",
+      items: [
+        { id: "chocolate-brownie", name: "Chocolate Brownie", description: "Warm brownie served with vanilla ice cream", price: 180, diet: "veg", popular: true, imageUrl: IMG.dessert },
+      ],
+    },
+    {
+      id: "beverages",
+      name: "Coffee & Beverages",
+      items: [
+        { id: "cappuccino", name: "Cappuccino", description: "Espresso with steamed milk foam", price: 150, diet: "veg", imageUrl: IMG.mocktail },
+        { id: "iced-tea", name: "Iced Tea", description: "Chilled lemon iced tea", price: 120, diet: "vegan", imageUrl: IMG.mocktail },
+      ],
+    },
+  ];
+}
+
 export const RESTAURANTS: Restaurant[] = [
   // ---------- Munnar ----------
   {
@@ -220,6 +256,25 @@ export const RESTAURANTS: Restaurant[] = [
     heroImage: IMG.cozyInterior,
     galleryImages: [IMG.curry, IMG.biryaniAlt],
     menu: multiCuisineMenu(),
+  },
+  {
+    id: "misty-leaf-cafe-munnar",
+    destinationId: "munnar",
+    name: "Misty Leaf Cafe",
+    cuisine: "Cafe · Continental",
+    dietType: "veg-and-non-veg",
+    priceTier: "₹₹",
+    rating: 4.4,
+    reviewCount: 290,
+    capacity: 30,
+    locationLabel: "Munnar · Town center",
+    distanceFromCenterKm: 0.8,
+    amenities: ["Wi-Fi", "AC", "Outdoor Seating"],
+    mealTypes: ["breakfast", "lunch"],
+    description: "A cosy tea-estate cafe serving all-day breakfast, sandwiches and fresh coffee, popular with smaller groups.",
+    heroImage: IMG.cozyInterior,
+    galleryImages: [IMG.dessert],
+    menu: cafeMenu(),
   },
 
   // ---------- Alleppey ----------
@@ -380,6 +435,65 @@ export const RESTAURANTS: Restaurant[] = [
     heroImage: IMG.southIndianInterior,
     galleryImages: [IMG.southThali, IMG.biryani],
     menu: southIndianMenu(),
+  },
+
+  // ---------- Kochi ----------
+  {
+    id: "kashi-art-cafe-kochi",
+    destinationId: "kochi",
+    name: "Kashi Art Cafe",
+    cuisine: "Continental, Cafe",
+    dietType: "veg-and-non-veg",
+    priceTier: "₹₹",
+    rating: 4.7,
+    reviewCount: 980,
+    capacity: 28,
+    locationLabel: "Fort Kochi · Heritage zone",
+    distanceFromCenterKm: 0.6,
+    amenities: ["Art Gallery", "Outdoor Seating", "Wi-Fi"],
+    mealTypes: ["breakfast", "lunch"],
+    description: "A heritage art-gallery cafe in Fort Kochi, known for its relaxed brunch menu and fresh coffee.",
+    heroImage: IMG.cozyInterior,
+    galleryImages: [IMG.dessert, IMG.mocktail],
+    menu: cafeMenu(),
+  },
+  {
+    id: "ginger-house-kochi",
+    destinationId: "kochi",
+    name: "Ginger House",
+    cuisine: "Kerala · Seafood",
+    dietType: "veg-and-non-veg",
+    priceTier: "₹₹",
+    rating: 4.3,
+    reviewCount: 540,
+    capacity: 60,
+    locationLabel: "Kochi · Backwater-side",
+    distanceFromCenterKm: 1.8,
+    amenities: ["Scenic View", "Group Seating", "AC"],
+    mealTypes: ["lunch", "dinner"],
+    description: "A backwater-side restaurant inside a spice-and-antiques market, popular with visitors and well set up for groups.",
+    heroImage: IMG.fineDining,
+    galleryImages: [IMG.curry],
+    menu: southIndianMenu(),
+  },
+  {
+    id: "annapoorna-vegetarian-kochi",
+    destinationId: "kochi",
+    name: "Annapoorna Vegetarian Restaurant",
+    cuisine: "South Indian · Vegetarian",
+    dietType: "veg",
+    priceTier: "₹",
+    rating: 4.5,
+    reviewCount: 410,
+    capacity: 80,
+    locationLabel: "Kochi · 2.3 km from center",
+    distanceFromCenterKm: 2.3,
+    amenities: ["AC", "Family Seating", "Group Seating"],
+    mealTypes: ["breakfast", "lunch", "dinner"],
+    description: "A budget-friendly pure-vegetarian restaurant with a menu built for feeding large family and travel groups quickly.",
+    heroImage: IMG.southIndianInterior,
+    galleryImages: [IMG.southThali, IMG.idliThali],
+    menu: templeTownVegMenu(),
   },
 
   // ---------- Sabarimala ----------

@@ -12,9 +12,11 @@ export default async function DestinationsPage({
     startDistrict?: string;
     startLat?: string;
     startLng?: string;
+    tripId?: string;
   }>;
 }) {
-  const { template: templateId, start, startLabel, startDistrict, startLat, startLng } = await searchParams;
+  const { template: templateId, start, startLabel, startDistrict, startLat, startLng, tripId } =
+    await searchParams;
   const template = templateId ? getTemplateById(templateId) : undefined;
 
   return (
@@ -27,6 +29,7 @@ export default async function DestinationsPage({
         startLng={startLng ? Number(startLng) : undefined}
         templateId={templateId}
         templateName={template?.name}
+        tripId={tripId}
       />
     </AppShell>
   );

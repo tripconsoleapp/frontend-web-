@@ -4,13 +4,13 @@ import { ServicesForm } from "@/components/trips/services-form";
 export default async function ServicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ template?: string }>;
+  searchParams: Promise<{ template?: string; tripId?: string }>;
 }) {
-  const { template } = await searchParams;
+  const { template, tripId } = await searchParams;
 
   return (
     <AppShell>
-      <ServicesForm template={template} />
+      <ServicesForm template={template} tripId={tripId} />
     </AppShell>
   );
 }

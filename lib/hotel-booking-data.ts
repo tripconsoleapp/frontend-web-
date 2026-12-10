@@ -94,6 +94,9 @@ const IMG = {
   roomFamily: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1000&q=80",
   roomTwin: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1000&q=80",
   roomSuite: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=1000&q=80",
+  budgetRoom: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=1400&q=80",
+  marinaFront: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1400&q=80",
+  beachfrontBudget: "https://images.unsplash.com/photo-1711192702535-eac61a78ecb0?auto=format&fit=crop&w=1400&q=80",
 };
 
 const AMENITY_POOLS: Record<string, string[]> = {
@@ -193,6 +196,23 @@ export const MOCK_HOTELS: Hotel[] = [
       room("munnar-heritage-retreat", 2, { name: "Planter's Suite", bedType: "1 Queen Bed", maxGuests: 3, pricePerNight: 4500, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "non_refundable" }),
     ],
   }),
+  makeHotel({
+    id: "cloud-nine-luxury-resort",
+    destinationId: "munnar",
+    name: "Cloud Nine Luxury Resort",
+    propertyType: "Resort",
+    distanceLabel: "4.8 km from town centre",
+    starRating: 5,
+    guestRating: 9.4,
+    reviewCount: 61,
+    description: "A luxury hillside resort above the cloud line, with private-pool villas and a spa overlooking the tea valley.",
+    amenityPool: "full",
+    images: [IMG.hillPool, IMG.goldenTerrace, IMG.poolDusk],
+    rooms: [
+      room("cloud-nine-luxury-resort", 1, { name: "Valley View Villa", bedType: "1 King Bed", maxGuests: 2, pricePerNight: 9500, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "free" }),
+      room("cloud-nine-luxury-resort", 2, { name: "Cloud-Line Luxury Suite", bedType: "1 King Bed + Sofa Bed", maxGuests: 3, pricePerNight: 14500, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "free", amenities: ["AC", "Wi-Fi", "Living Area", "Butler Service"] }),
+    ],
+  }),
 
   // ---------------- Thekkady ----------------
   makeHotel({
@@ -227,6 +247,23 @@ export const MOCK_HOTELS: Hotel[] = [
     rooms: [
       room("spice-hills-resort", 1, { name: "Plantation View Room", bedType: "1 King Bed", maxGuests: 2, pricePerNight: 5400, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "free" }),
       room("spice-hills-resort", 2, { name: "Deluxe Suite", bedType: "1 King Bed + Sofa Bed", maxGuests: 3, pricePerNight: 7800, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "non_refundable" }),
+    ],
+  }),
+  makeHotel({
+    id: "cardamom-county-luxury-resort",
+    destinationId: "thekkady",
+    name: "Cardamom County Luxury Resort",
+    propertyType: "Resort",
+    distanceLabel: "3.5 km from Periyar reserve",
+    starRating: 5,
+    guestRating: 9.3,
+    reviewCount: 49,
+    description: "A luxury plantation resort with private pool cottages set inside a working cardamom and pepper estate.",
+    amenityPool: "full",
+    images: [IMG.resortExterior, IMG.poolDusk, IMG.dining],
+    rooms: [
+      room("cardamom-county-luxury-resort", 1, { name: "Plantation View Cottage", bedType: "1 King Bed", maxGuests: 2, pricePerNight: 8800, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "free" }),
+      room("cardamom-county-luxury-resort", 2, { name: "Plantation Luxury Suite", bedType: "1 King Bed + Sofa Bed", maxGuests: 3, pricePerNight: 13500, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "free" }),
     ],
   }),
 
@@ -265,6 +302,23 @@ export const MOCK_HOTELS: Hotel[] = [
       room("coconut-grove-villas", 2, { name: "Two-Bedroom Villa", bedType: "2 King Beds", maxGuests: 4, pricePerNight: 11800, image: IMG.roomFamily, mealPlan: "breakfast_included", cancellation: "non_refundable" }),
     ],
   }),
+  makeHotel({
+    id: "kovalam-beach-budget-inn",
+    destinationId: "kovalam",
+    name: "Kovalam Beach Budget Inn",
+    propertyType: "Hotel",
+    distanceLabel: "1.8 km from Lighthouse Beach",
+    starRating: 2,
+    guestRating: 7.4,
+    reviewCount: 64,
+    description: "A simple, affordable inn a short auto ride from Lighthouse Beach, popular with backpacker groups.",
+    amenityPool: "simple",
+    images: [IMG.beachfrontBudget],
+    rooms: [
+      room("kovalam-beach-budget-inn", 1, { name: "Standard Room", bedType: "2 Twin Beds", maxGuests: 2, pricePerNight: 1800, image: IMG.roomTwin, mealPlan: "room_only", cancellation: "non_refundable" }),
+      room("kovalam-beach-budget-inn", 2, { name: "Family Room", bedType: "2 Double Beds", maxGuests: 4, pricePerNight: 2800, image: IMG.roomFamily, mealPlan: "room_only", cancellation: "non_refundable" }),
+    ],
+  }),
 
   // ---------------- Alappuzha ----------------
   makeHotel({
@@ -301,6 +355,23 @@ export const MOCK_HOTELS: Hotel[] = [
       room("paddy-field-homestay", 2, { name: "Family Room", bedType: "2 Queen Beds", maxGuests: 4, pricePerNight: 3900, image: IMG.roomFamily, mealPlan: "half_board", cancellation: "non_refundable" }),
     ],
   }),
+  makeHotel({
+    id: "emerald-houseboat-resort",
+    destinationId: "alappuzha",
+    name: "Emerald Houseboat Resort",
+    propertyType: "Resort",
+    distanceLabel: "On the Punnamada backwaters",
+    starRating: 5,
+    guestRating: 9.5,
+    reviewCount: 57,
+    description: "A luxury waterfront resort with stilted villas on the Punnamada backwaters and a private houseboat for guest cruises.",
+    amenityPool: "full",
+    images: [IMG.backwaterHouseboat, IMG.paddyPool, IMG.dining],
+    rooms: [
+      room("emerald-houseboat-resort", 1, { name: "Backwater View Villa", bedType: "1 King Bed", maxGuests: 2, pricePerNight: 9800, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "free" }),
+      room("emerald-houseboat-resort", 2, { name: "Backwater Luxury Suite", bedType: "1 King Bed + Sofa Bed", maxGuests: 3, pricePerNight: 15200, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "free" }),
+    ],
+  }),
 
   // ---------------- Wayanad ----------------
   makeHotel({
@@ -320,6 +391,23 @@ export const MOCK_HOTELS: Hotel[] = [
       room("wayanad-wild-canopy", 2, { name: "Family Treehouse", bedType: "1 King Bed + Bunk", maxGuests: 4, pricePerNight: 9900, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "non_refundable" }),
     ],
   }),
+  makeHotel({
+    id: "wayanad-homestay-retreat",
+    destinationId: "wayanad",
+    name: "Wayanad Homestay Retreat",
+    propertyType: "Homestay",
+    distanceLabel: "5 km from Chembra Peak trailhead",
+    starRating: 3,
+    guestRating: 8.0,
+    reviewCount: 41,
+    description: "A budget-friendly coffee-estate homestay with simple rooms and home-cooked meals.",
+    amenityPool: "simple",
+    images: [IMG.forestVilla],
+    rooms: [
+      room("wayanad-homestay-retreat", 1, { name: "Plantation View Room", bedType: "1 Queen Bed", maxGuests: 2, pricePerNight: 1900, image: IMG.roomTwin, mealPlan: "breakfast_included", cancellation: "free" }),
+      room("wayanad-homestay-retreat", 2, { name: "Family Room", bedType: "2 Queen Beds", maxGuests: 4, pricePerNight: 2900, image: IMG.roomFamily, mealPlan: "room_only", cancellation: "non_refundable" }),
+    ],
+  }),
 
   // ---------------- Kochi ----------------
   makeHotel({
@@ -337,6 +425,40 @@ export const MOCK_HOTELS: Hotel[] = [
     rooms: [
       room("fort-kochi-heritage-inn", 1, { name: "Heritage Double Room", bedType: "1 Queen Bed", maxGuests: 2, pricePerNight: 4400, image: IMG.roomTwin, mealPlan: "breakfast_included", cancellation: "free" }),
       room("fort-kochi-heritage-inn", 2, { name: "Courtyard Suite", bedType: "1 King Bed", maxGuests: 3, pricePerNight: 6900, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "free" }),
+    ],
+  }),
+  makeHotel({
+    id: "kochi-city-budget-inn",
+    destinationId: "kochi",
+    name: "Kochi City Budget Inn",
+    propertyType: "Hotel",
+    distanceLabel: "2.6 km from Fort Kochi",
+    starRating: 2,
+    guestRating: 7.3,
+    reviewCount: 58,
+    description: "A simple city hotel close to the Ernakulam boat jetty, a practical base for an overnight stop.",
+    amenityPool: "simple",
+    images: [IMG.budgetRoom],
+    rooms: [
+      room("kochi-city-budget-inn", 1, { name: "Standard Room", bedType: "2 Twin Beds", maxGuests: 2, pricePerNight: 1600, image: IMG.roomTwin, mealPlan: "room_only", cancellation: "non_refundable" }),
+      room("kochi-city-budget-inn", 2, { name: "Family Room", bedType: "2 Double Beds", maxGuests: 4, pricePerNight: 2600, image: IMG.roomFamily, mealPlan: "room_only", cancellation: "non_refundable" }),
+    ],
+  }),
+  makeHotel({
+    id: "kochi-marina-luxury-resort",
+    destinationId: "kochi",
+    name: "Kochi Marina Luxury Resort",
+    propertyType: "Resort",
+    distanceLabel: "Marine Drive waterfront",
+    starRating: 5,
+    guestRating: 9.2,
+    reviewCount: 88,
+    description: "A luxury waterfront resort on Marine Drive with harbor-view suites and a rooftop infinity pool.",
+    amenityPool: "full",
+    images: [IMG.marinaFront, IMG.poolDusk, IMG.dining],
+    rooms: [
+      room("kochi-marina-luxury-resort", 1, { name: "Marina View Room", bedType: "1 King Bed", maxGuests: 2, pricePerNight: 12000, image: IMG.roomKing, mealPlan: "breakfast_included", cancellation: "free" }),
+      room("kochi-marina-luxury-resort", 2, { name: "Marina Luxury Suite", bedType: "1 King Bed + Sofa Bed", maxGuests: 3, pricePerNight: 18000, image: IMG.roomSuite, mealPlan: "half_board", cancellation: "free" }),
     ],
   }),
 ];

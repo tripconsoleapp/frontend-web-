@@ -153,10 +153,35 @@ export function getStatusAction(status: TripStatus) {
   return STATUS_ACTIONS[status];
 }
 
+// Mirrors BUILDER_STEP_LABELS in lib/user-trips.ts and CreateStepper's
+// 0-based `activeIndex` — a draft's `progress` (set in 20% increments by
+// saveDraftTrip) inverts cleanly back to the step route it was saved from.
+const DRAFT_STEP_ROUTES = [
+  "/trips/create/basics",
+  "/trips/create/destinations",
+  "/trips/create/services",
+  "/trips/create/itinerary",
+  "/trips/create/review",
+];
+
+/** Resumes a draft at the builder step it was last saved on, rather than
+ *  the dead `/trips/:id/edit` route. The `tripId` query param lets the
+ *  destination step page verify its session draft is actually this trip
+ *  (see CreateStepper) before touching storage — so resuming a draft
+ *  whose session isn't available in this browser never silently starts
+ *  manipulating a different trip. */
+function getDraftResumeHref(trip: Trip) {
+  const stepIndex =
+    typeof trip.progress === "number"
+      ? Math.min(DRAFT_STEP_ROUTES.length - 1, Math.max(0, Math.round(trip.progress / 20) - 1))
+      : 0;
+  return `${DRAFT_STEP_ROUTES[stepIndex]}?tripId=${encodeURIComponent(trip.id)}`;
+}
+
 export function getTripActionHref(trip: Trip) {
   switch (trip.status) {
     case "draft":
-      return `/trips/${trip.id}/edit`;
+      return getDraftResumeHref(trip);
     case "submitted":
       return `/trips/${trip.id}/track`;
     case "verified":

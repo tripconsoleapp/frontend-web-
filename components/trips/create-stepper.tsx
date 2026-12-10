@@ -1,18 +1,39 @@
 "use client";
 
 import { useEffect } from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Check } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/lib/auth-context";
-import { getBasicsSummary, getDestinationsSummary, getTripRecord } from "@/lib/listing-draft";
+import {
+  getBasicsSummary,
+  getDestinationsSummary,
+  getTripRecord,
+  peekActiveTripId,
+} from "@/lib/listing-draft";
 import { saveDraftTrip } from "@/lib/user-trips";
 
 const STEPS = ["Basics", "Destinations", "Services", "Itinerary", "Review"];
 
-export function CreateStepper({ activeIndex }: { activeIndex: number }) {
+export function CreateStepper({
+  activeIndex,
+  tripId,
+}: {
+  activeIndex: number;
+  /** The `tripId` query param from a "Continue Setup" resume link (see
+   *  getTripActionHref in lib/mock-trips.ts) — threaded down from each
+   *  step's page.tsx via its `searchParams` prop rather than read with
+   *  the useSearchParams() hook here, to avoid requiring a Suspense
+   *  boundary around every builder step for this one edge case. Absent
+   *  for every normal in-wizard navigation. */
+  tripId?: string;
+}) {
   const shouldReduce = useReducedMotion();
   const { status, user } = useAuth();
+
+  const activeTripId = peekActiveTripId();
+  const tripUnavailable = !!tripId && activeTripId !== tripId;
 
   // Autosaves the in-progress trip into the organizer's own trip list on
   // every step of the builder (mount) and again right as they navigate
@@ -21,8 +42,16 @@ export function CreateStepper({ activeIndex }: { activeIndex: number }) {
   // mounted on every real builder step (Basics, Destinations, Services,
   // Review), so this is the single shared sync point rather than
   // duplicating the same effect on each page.
+  //
+  // Skipped entirely while `tripUnavailable` — the requested trip's
+  // session data isn't loaded in this browser tab, so saving here would
+  // silently create a second, unrelated draft under a new id rather than
+  // resuming the one the organizer asked for. The banner below explains
+  // this instead; nothing is written until the organizer explicitly
+  // starts a new trip or returns to an existing one.
   useEffect(() => {
     function sync() {
+      if (tripUnavailable) return;
       if (status !== "authenticated" || !user) return;
       const basics = getBasicsSummary();
       if (!basics || !basics.tripName) return;
@@ -41,11 +70,34 @@ export function CreateStepper({ activeIndex }: { activeIndex: number }) {
     }
     sync();
     return sync;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex, status, user]);
+  }, [activeIndex, status, user, tripUnavailable]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-4">
+      {tripUnavailable && (
+        <div className="flex items-start gap-3 rounded-xl border border-orange/30 bg-orange/5 p-4">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-orange" />
+          <div className="flex flex-col gap-1">
+            <p className="font-body text-sm font-semibold text-navy">
+              We couldn&apos;t reopen that trip here
+            </p>
+            <p className="font-body text-sm text-text-grey">
+              Its in-progress details aren&apos;t available in this browser — it may have
+              been started on another device, or this tab&apos;s session was cleared.
+              Nothing has been changed.
+            </p>
+            <div className="mt-1 flex gap-3">
+              <Link href="/dashboard" className="font-body text-sm font-semibold text-navy underline">
+                Back to Dashboard
+              </Link>
+              <Link href="/trips/new" className="font-body text-sm font-semibold text-navy underline">
+                Start a New Trip
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
       <p className="font-body text-xs font-semibold uppercase tracking-wide text-text-grey">
         Trip Creation &middot; Step {activeIndex + 1} of {STEPS.length}
       </p>
@@ -93,6 +145,7 @@ export function CreateStepper({ activeIndex }: { activeIndex: number }) {
             )}
           </div>
         ))}
+      </div>
       </div>
     </div>
   );

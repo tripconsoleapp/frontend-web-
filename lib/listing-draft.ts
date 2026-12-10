@@ -809,6 +809,14 @@ export function generateTripId() {
   return `trip_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/** Non-mutating peek at the active session draft's trip id, if any.
+ *  Unlike getTripRecord(), this never creates a record when none exists —
+ *  used to check whether a resume link's target trip is actually the one
+ *  loaded in this browser tab before anything touches storage. */
+export function peekActiveTripId(): string | null {
+  return readDraft().trip?.id ?? null;
+}
+
 /** Lazily creates the trip record on first access and persists it
  *  immediately, so the same `id` is established once and reused by every
  *  screen from that point on — Review, Submit, and every Operations/

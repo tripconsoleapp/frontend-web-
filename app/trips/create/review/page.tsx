@@ -1,10 +1,16 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { FinalReview } from "@/components/trips/operations/final-review";
 
-export default function TripReviewRoute() {
+export default async function TripReviewRoute({
+  searchParams,
+}: {
+  searchParams: Promise<{ tripId?: string }>;
+}) {
+  const { tripId } = await searchParams;
+
   return (
     <AppShell>
-      <FinalReview />
+      <FinalReview tripId={tripId} />
     </AppShell>
   );
 }

@@ -180,6 +180,62 @@ function seafoodMenu(): MenuCategory[] {
   ];
 }
 
+function vegThaliMenu(): MenuCategory[] {
+  return [
+    {
+      id: "starters",
+      name: "Starters",
+      items: [{ id: "vada-veg", name: "Medu Vada (2 pcs)", description: "Crispy lentil fritters with sambar and chutney", price: 70, diet: "veg", imageUrl: IMG.idliThali }],
+    },
+    {
+      id: "main-course",
+      name: "Main Course",
+      items: [
+        { id: "masala-dosa-veg", name: "Masala Dosa", description: "Crispy dosa with spiced potato masala", price: 100, diet: "veg", popular: true, imageUrl: IMG.dosa },
+        { id: "sadya-thali-veg", name: "Veg Thali", description: "Full vegetarian meal with rice, sambar and sides", price: 150, diet: "veg", popular: true, imageUrl: IMG.southThali },
+      ],
+    },
+    {
+      id: "desserts",
+      name: "Desserts",
+      items: [{ id: "payasam-veg", name: "Payasam", description: "Traditional Kerala sweet milk pudding", price: 90, diet: "veg", imageUrl: IMG.dessert }],
+    },
+    {
+      id: "beverages",
+      name: "Beverages",
+      items: [{ id: "filter-coffee-veg", name: "Filter Coffee", description: "South Indian filter coffee", price: 50, diet: "veg", imageUrl: IMG.mocktail }],
+    },
+  ];
+}
+
+function cafeMenu(): MenuCategory[] {
+  return [
+    {
+      id: "starters",
+      name: "Light Bites",
+      items: [{ id: "veg-sandwich-cafe", name: "Grilled Veg Sandwich", description: "Grilled sandwich with fresh vegetables and cheese", price: 150, diet: "veg", imageUrl: IMG.cozyInterior }],
+    },
+    {
+      id: "main-course",
+      name: "Mains",
+      items: [
+        { id: "pasta-arrabiata-cafe", name: "Pasta Arrabiata", description: "Penne in a spicy tomato sauce", price: 260, diet: "veg", popular: true, imageUrl: IMG.fineDining },
+        { id: "club-sandwich-cafe", name: "Club Sandwich", description: "Triple-layer sandwich with egg, chicken and vegetables", price: 230, diet: "non-veg", popular: true, imageUrl: IMG.burger },
+      ],
+    },
+    {
+      id: "desserts",
+      name: "Bakes & Desserts",
+      items: [{ id: "chocolate-brownie-cafe", name: "Chocolate Brownie", description: "Warm brownie served with vanilla ice cream", price: 180, diet: "veg", popular: true, imageUrl: IMG.dessert }],
+    },
+    {
+      id: "beverages",
+      name: "Coffee & Beverages",
+      items: [{ id: "cappuccino-cafe", name: "Cappuccino", description: "Espresso with steamed milk foam", price: 150, diet: "veg", imageUrl: IMG.mocktail }],
+    },
+  ];
+}
+
 export const MOCK_RESTAURANTS: Restaurant[] = [
   {
     id: "saravana-bhavan-munnar",
@@ -302,6 +358,40 @@ export const MOCK_RESTAURANTS: Restaurant[] = [
     heroImage: IMG.fineDining,
     galleryImages: [IMG.curry, IMG.southThali],
     menu: seafoodMenu(),
+  },
+  {
+    id: "backwater-thali-house-alappuzha",
+    destinationId: "alappuzha",
+    name: "Backwater Thali House",
+    cuisine: "Kerala · South Indian Vegetarian",
+    dietType: "veg",
+    priceTier: "₹",
+    rating: 4.3,
+    reviewCount: 215,
+    locationLabel: "Alappuzha · 1.4 km from center",
+    distanceFromCenterKm: 1.4,
+    amenities: ["AC", "Family Seating", "Group Seating"],
+    description: "A budget-friendly vegetarian thali house popular with families, a short walk from the jetty.",
+    heroImage: IMG.southIndianInterior,
+    galleryImages: [IMG.southThali],
+    menu: vegThaliMenu(),
+  },
+  {
+    id: "thekkady-hillside-cafe",
+    destinationId: "thekkady",
+    name: "Thekkady Hillside Cafe",
+    cuisine: "Cafe · Continental",
+    dietType: "veg-and-non-veg",
+    priceTier: "₹₹",
+    rating: 4.2,
+    reviewCount: 168,
+    locationLabel: "Thekkady · Near reserve gate",
+    distanceFromCenterKm: 1.5,
+    amenities: ["Wi-Fi", "AC", "Outdoor Seating"],
+    description: "A relaxed hillside cafe with all-day breakfast and fresh coffee, a short walk from the Periyar reserve gate.",
+    heroImage: IMG.cozyInterior,
+    galleryImages: [IMG.dessert],
+    menu: cafeMenu(),
   },
   {
     id: "spice-route-thekkady",
