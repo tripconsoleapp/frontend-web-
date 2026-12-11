@@ -3,15 +3,17 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { ArrowRight, Check, Minus } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Minus } from "lucide-react";
 import { formatCurrency } from "@/lib/mock-trips";
+import { useTripContext } from "@/lib/use-trip-context";
 import { DestinationStay, getReviewReturnHref, getServicesDraft, saveServicesDraft } from "@/lib/listing-draft";
-import { hotelServiceCost, staySummaryCounts, nightsLabel } from "@/lib/hotel-stays";
+import { hotelServiceCost, staySummaryCounts, stayNeedsAttention, totalGuestsCovered, nightsLabel } from "@/lib/hotel-stays";
 import { HotelContextHeader } from "./hotel-context-header";
 
 export function YourStaysSummary({ template }: { template?: string }) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
+  const trip = useTripContext();
   const templateQuery = template ? `?template=${template}` : "";
 
   const [stays, setStays] = useState<DestinationStay[] | null>(null);
@@ -32,6 +34,7 @@ export function YourStaysSummary({ template }: { template?: string }) {
   const counts = staySummaryCounts(stays);
   const total = hotelServiceCost(stays);
   const pendingStay = stays.find((s) => s.status === "pending");
+  const flaggedStays = stays.filter((s) => stayNeedsAttention(s, trip.passengerCount));
 
   function handleContinue() {
     const draft = getServicesDraft();
@@ -71,8 +74,26 @@ export function YourStaysSummary({ template }: { template?: string }) {
         </div>
       )}
 
+      {flaggedStays.length > 0 && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3">
+          <p className="flex items-center gap-1.5 font-body text-sm text-destructive">
+            <AlertTriangle size={14} /> {flaggedStays.length} {flaggedStays.length === 1 ? "stay" : "stays"} no longer
+            cover{flaggedStays.length === 1 ? "s" : ""} your {trip.passengerCount}-traveler group.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(`/trips/create/services/hotel/${flaggedStays[0].destinationId}/results${templateQuery}`)}
+            className="shrink-0 font-body text-sm font-semibold text-navy underline underline-offset-2"
+          >
+            Review &rarr;
+          </button>
+        </div>
+      )}
+
       <motion.div variants={container} initial="hidden" animate="show" className="flex flex-col gap-3">
-        {stays.map((stay) => (
+        {stays.map((stay) => {
+          const flagged = stayNeedsAttention(stay, trip.passengerCount);
+          return (
           <motion.div
             key={stay.destinationId}
             variants={item}
@@ -81,19 +102,27 @@ export function YourStaysSummary({ template }: { template?: string }) {
             <div className="flex min-w-0 items-start gap-3">
               <span
                 className={
-                  stay.status === "booked"
-                    ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-mint/60 text-navy"
-                    : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy/5 text-text-grey"
+                  flagged
+                    ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive-soft text-destructive"
+                    : stay.status === "booked"
+                      ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-mint/60 text-navy"
+                      : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy/5 text-text-grey"
                 }
               >
-                {stay.status === "booked" ? <Check size={13} /> : <Minus size={13} />}
+                {flagged ? <AlertTriangle size={13} /> : stay.status === "booked" ? <Check size={13} /> : <Minus size={13} />}
               </span>
               <div className="min-w-0">
                 <p className="font-body text-base font-semibold text-navy">{stay.destinationName}</p>
                 <p className="font-body text-sm text-text-grey">
                   {stay.status === "booked" && stay.hotel ? stay.hotel.name : "Accommodation skipped"}
                 </p>
-                <p className="font-body text-xs text-text-grey/70">{nightsLabel(stay.nights)}</p>
+                {flagged ? (
+                  <p className="font-body text-xs font-medium text-destructive">
+                    Covers {totalGuestsCovered(stay.rooms)} of {trip.passengerCount} travelers &mdash; needs more rooms
+                  </p>
+                ) : (
+                  <p className="font-body text-xs text-text-grey/70">{nightsLabel(stay.nights)}</p>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-4 pl-9 sm:pl-0">
@@ -109,7 +138,8 @@ export function YourStaysSummary({ template }: { template?: string }) {
               </button>
             </div>
           </motion.div>
-        ))}
+          );
+        })}
       </motion.div>
 
       <div className="flex flex-col gap-3 rounded-2xl bg-navy/[0.02] px-6 py-5 sm:flex-row sm:items-center sm:justify-between">

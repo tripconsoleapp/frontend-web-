@@ -37,7 +37,13 @@ export function computeTripDays(stops: DestinationStopSummary[]): TripDay[] {
 /** Merges the real trip days with whatever meal decisions already exist.
  *  A meal keeps its status/restaurant/selections across reroutes; a day
  *  that no longer exists is dropped; a new day starts "pending" for all
- *  three meal slots. Mirrors the hotel flow's `reconcileStays`. */
+ *  three meal slots. Mirrors the hotel flow's `reconcileStays`.
+ *
+ *  `participantCount` is always re-synced to the trip's current headcount,
+ *  including for an already-confirmed meal — a meal's `selections`/`total`
+ *  are never touched here (the organizer's chosen dishes and prices are
+ *  preserved as-is), only the headcount display/validation field, so a
+ *  group-size change after confirming never leaves a stale count behind. */
 export function reconcileMeals(
   existingMeals: MealInstance[],
   days: TripDay[],
@@ -50,7 +56,7 @@ export function reconcileMeals(
         (m) => m.dayIndex === day.dayIndex && m.mealType === mealType
       );
       if (existing) {
-        next.push({ ...existing, destinationName: day.destinationName, destinationId: day.destinationId });
+        next.push({ ...existing, destinationName: day.destinationName, destinationId: day.destinationId, participantCount });
       } else {
         next.push({
           dayIndex: day.dayIndex,

@@ -9,6 +9,7 @@ import { MealInstance, MealMenuSelection, getBackendTripId, getServicesDraft, sa
 import { aggregateResponses, fitsGroup, getGuestResponses, parseMealKey, selectionsTotal } from "@/lib/meal-plan";
 import { MealContextHeader } from "./meal-context-header";
 import { useAuth } from "@/lib/auth-context";
+import { useTripContext } from "@/lib/use-trip-context";
 import { ApiError } from "@/lib/api-client";
 import { replaceMealService } from "@/lib/meal-service-api";
 import { FormError } from "@/components/ui/form-error";
@@ -18,6 +19,7 @@ export function MealReview({ mealKey: key, template }: { mealKey: string; templa
   const { dayIndex, mealType } = parseMealKey(key);
   const templateQuery = template ? `?template=${template}` : "";
   const { authedFetch } = useAuth();
+  const trip = useTripContext();
 
   const [meal, setMeal] = useState<MealInstance | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -43,13 +45,17 @@ export function MealReview({ mealKey: key, template }: { mealKey: string; templa
   const finalSelections: MealMenuSelection[] = isGroup ? aggregateResponses(responses) : meal.selections;
   const total = selectionsTotal(finalSelections);
   const respondedCount = responses.length;
-  const missing = isGroup ? Math.max(0, meal.participantCount - respondedCount) : 0;
-  const fits = fitsGroup(meal.restaurant.capacity, meal.participantCount);
+  // The trip's current headcount, not whatever was true when this meal was
+  // last confirmed — a group-size change must be reflected here immediately,
+  // even before the Meal Planning hub's own reconciliation pass has run.
+  const participantCount = trip.ready ? trip.passengerCount : meal.participantCount;
+  const missing = isGroup ? Math.max(0, participantCount - respondedCount) : 0;
+  const fits = fitsGroup(meal.restaurant.capacity, participantCount);
   const canConfirm = finalSelections.length > 0 && fits;
 
   async function handleConfirm() {
     if (!meal || !canConfirm) return;
-    let confirmedMeal: MealInstance = { ...meal, status: "confirmed", selections: finalSelections, total };
+    let confirmedMeal: MealInstance = { ...meal, status: "confirmed", selections: finalSelections, total, participantCount };
 
     const backendTripId = getBackendTripId();
     if (backendTripId) {
@@ -109,7 +115,7 @@ export function MealReview({ mealKey: key, template }: { mealKey: string; templa
           Day {meal.dayIndex} {mealType} &middot; {meal.restaurant.name}
         </p>
         <p className="font-body text-sm text-text-grey">
-          {meal.participantCount} meals &middot; {formatCurrency(total)}
+          {participantCount} meals &middot; {formatCurrency(total)}
         </p>
         <button
           type="button"
@@ -134,7 +140,7 @@ export function MealReview({ mealKey: key, template }: { mealKey: string; templa
       <div>
         <h1 className="font-heading text-xl font-bold text-navy">{meal.restaurant.name}</h1>
         <p className="mt-0.5 font-body text-sm text-text-grey">
-          {meal.destinationName} &middot; {meal.participantCount} travelers
+          {meal.destinationName} &middot; {participantCount} travelers
         </p>
       </div>
 
@@ -150,7 +156,7 @@ export function MealReview({ mealKey: key, template }: { mealKey: string; templa
       {!fits && (
         <div className="rounded-xl bg-destructive-soft px-4 py-3">
           <p className="font-body text-sm text-destructive">
-            {meal.restaurant.name} may not accommodate your {meal.participantCount}-guest group (capacity{" "}
+            {meal.restaurant.name} may not accommodate your {participantCount}-guest group (capacity{" "}
             {meal.restaurant.capacity}).
           </p>
           <button

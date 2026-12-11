@@ -136,6 +136,18 @@ export function allStaysDecided(stays: DestinationStay[]) {
   return stays.every((s) => s.status !== "pending");
 }
 
+/** A booked stay whose room allocation no longer covers the trip's current
+ *  group size — e.g. rooms were chosen for 28 guests and the group later
+ *  grew to 120. Derived live from `rooms`/`passengerCount` on every render,
+ *  never written back onto `status`: the stay stays "booked" (so it's never
+ *  silently discarded and the hotel cost keeps flowing into the trip total
+ *  as-is), this just flags that it needs a revisit. Resolves itself the
+ *  moment enough rooms are added — no separate "needs attention" status to
+ *  reconcile back out. */
+export function stayNeedsAttention(stay: DestinationStay, passengerCount: number): boolean {
+  return stay.status === "booked" && totalGuestsCovered(stay.rooms) < passengerCount;
+}
+
 export function firstPendingStay(stays: DestinationStay[]) {
   return stays.find((s) => s.status === "pending") ?? null;
 }

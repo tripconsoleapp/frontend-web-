@@ -1,12 +1,15 @@
 "use client";
 
-import { Check, Circle, Minus } from "lucide-react";
+import { AlertTriangle, Check, Circle, Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DestinationStay } from "@/lib/listing-draft";
 import { formatCurrency } from "@/lib/mock-trips";
 import { nightsLabel } from "@/lib/hotel-stays";
 
-function statusLine(stay: DestinationStay) {
+function statusLine(stay: DestinationStay, flagged: boolean) {
+  if (flagged) {
+    return { icon: AlertTriangle, text: "Needs more rooms", tone: "attention" as const };
+  }
   switch (stay.status) {
     case "booked":
       return { icon: Check, text: stay.hotel?.name ?? "Hotel booked", tone: "booked" as const };
@@ -23,27 +26,31 @@ const TONE_CLASSES = {
   booked: "border-mint/60 bg-mint/10",
   pending: "border-navy/15 bg-white hover:border-orange/40",
   skipped: "border-navy/10 bg-navy/[0.02]",
+  attention: "border-destructive/40 bg-destructive-soft",
 };
 
 const ICON_CLASSES = {
   booked: "text-navy bg-mint/60",
   pending: "text-navy/40 bg-navy/5",
   skipped: "text-text-grey/60 bg-navy/5",
+  attention: "text-destructive bg-destructive-soft",
 };
 
 export function DestinationNavigator({
   stays,
   activeId,
   onSelect,
+  needsAttention,
 }: {
   stays: DestinationStay[];
   activeId?: string;
   onSelect: (destinationId: string) => void;
+  needsAttention?: Set<string>;
 }) {
   return (
     <div className="flex gap-2.5 overflow-x-auto pb-1">
       {stays.map((stay) => {
-        const { icon: Icon, text, tone } = statusLine(stay);
+        const { icon: Icon, text, tone } = statusLine(stay, needsAttention?.has(stay.destinationId) ?? false);
         const isActive = stay.destinationId === activeId;
         return (
           <button

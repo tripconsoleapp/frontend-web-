@@ -46,7 +46,13 @@ export function MealPlanningHub({ template }: { template?: string }) {
           );
           const patches = mealServicesToInstancePatches(backendTrip.services ?? []);
           if (patches.size > 0) {
-            reconciled = reconciled.map((m) => patches.get(`${m.dayIndex}-${m.mealType}`) ?? m);
+            // A backend-restored meal carries whatever participantCount was
+            // true when it was last confirmed — never let that stale value
+            // override the trip's current headcount we just reconciled with.
+            reconciled = reconciled.map((m) => {
+              const patch = patches.get(`${m.dayIndex}-${m.mealType}`);
+              return patch ? { ...patch, participantCount: trip.passengerCount } : m;
+            });
           }
         } catch {
           // Non-fatal — the organizer just continues with the local/route-

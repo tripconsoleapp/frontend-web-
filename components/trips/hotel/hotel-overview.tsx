@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { ArrowRight, BedDouble } from "lucide-react";
+import { AlertTriangle, ArrowRight, BedDouble } from "lucide-react";
 import { formatCurrency } from "@/lib/mock-trips";
 import { useTripContext } from "@/lib/use-trip-context";
 import {
@@ -12,7 +12,7 @@ import {
   getServicesDraft,
   saveServicesDraft,
 } from "@/lib/listing-draft";
-import { reconcileStays, staySummaryCounts, nightsLabel } from "@/lib/hotel-stays";
+import { reconcileStays, staySummaryCounts, stayNeedsAttention, totalGuestsCovered, nightsLabel } from "@/lib/hotel-stays";
 import { HotelContextHeader } from "./hotel-context-header";
 import { DestinationNavigator } from "./destination-navigator";
 import { SkipStayDialog } from "./skip-stay-dialog";
@@ -101,6 +101,8 @@ export function HotelOverview({ template }: { template?: string }) {
 
   const counts = staySummaryCounts(stays);
   const focus = stays.find((s) => s.destinationId === focusId) ?? stays[0];
+  const flaggedIds = new Set(stays.filter((s) => stayNeedsAttention(s, trip.passengerCount)).map((s) => s.destinationId));
+  const focusNeedsAttention = focus ? flaggedIds.has(focus.destinationId) : false;
 
   function persist(next: DestinationStay[]) {
     const draft = getServicesDraft();
@@ -164,13 +166,21 @@ export function HotelOverview({ template }: { template?: string }) {
               <span className="font-medium text-orange">{counts.pending} remaining</span>
             </>
           )}
+          {flaggedIds.size > 0 && (
+            <>
+              <span className="text-navy/20">&middot;</span>
+              <span className="flex items-center gap-1 font-medium text-destructive">
+                <AlertTriangle size={13} /> {flaggedIds.size} need{flaggedIds.size === 1 ? "s" : ""} attention
+              </span>
+            </>
+          )}
         </p>
         {trip.routeLabel && (
           <p className="mt-0.5 font-body text-sm text-text-grey">{trip.routeLabel}</p>
         )}
       </div>
 
-      <DestinationNavigator stays={stays} activeId={focus?.destinationId} onSelect={setFocusId} />
+      <DestinationNavigator stays={stays} activeId={focus?.destinationId} onSelect={setFocusId} needsAttention={flaggedIds} />
 
       <motion.div
         key={focus?.destinationId}
@@ -181,8 +191,21 @@ export function HotelOverview({ template }: { template?: string }) {
       >
         <motion.div variants={item} className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-body text-xs font-semibold uppercase tracking-wide text-text-grey">
-              {focus.status === "booked" ? "Booked stay" : focus.status === "skipped" ? "Skipped stay" : "Needs a decision"}
+            <p
+              className={
+                focusNeedsAttention
+                  ? "flex items-center gap-1 font-body text-xs font-semibold uppercase tracking-wide text-destructive"
+                  : "font-body text-xs font-semibold uppercase tracking-wide text-text-grey"
+              }
+            >
+              {focusNeedsAttention && <AlertTriangle size={12} />}
+              {focusNeedsAttention
+                ? "Needs attention"
+                : focus.status === "booked"
+                  ? "Booked stay"
+                  : focus.status === "skipped"
+                    ? "Skipped stay"
+                    : "Needs a decision"}
             </p>
             <h2 className="mt-1 font-heading text-xl font-semibold text-navy">{focus.destinationName}</h2>
             <p className="mt-0.5 font-body text-sm text-text-grey">{nightsLabel(focus.nights)}</p>
@@ -195,6 +218,15 @@ export function HotelOverview({ template }: { template?: string }) {
             </div>
           )}
         </motion.div>
+
+        {focusNeedsAttention && (
+          <motion.div variants={item} className="mt-4 rounded-xl bg-destructive-soft px-4 py-3">
+            <p className="font-body text-sm text-destructive">
+              This stay&rsquo;s rooms cover {totalGuestsCovered(focus.rooms)} of {trip.passengerCount} travelers &mdash;
+              add more rooms to cover the rest of the group.
+            </p>
+          </motion.div>
+        )}
 
         <motion.div variants={item} className="mt-5 flex flex-wrap items-center gap-3">
           {focus.status === "pending" && (

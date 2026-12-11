@@ -34,6 +34,38 @@ export const KERALA_LOCATIONS: KeralaLocation[] = [
   },
   { id: "wayanad", name: "Wayanad", district: "Wayanad, Kerala", x: 270, y: 90, lat: 11.6854, lng: 76.132 },
   { id: "kovalam", name: "Kovalam", district: "Thiruvananthapuram, Kerala", x: 120, y: 540, lat: 8.4004, lng: 76.9784 },
+  // The 7 entries below extend coverage to every remaining Kerala district.
+  // Each reuses the exact id lib/discovery-data.ts already assigns that same
+  // place (its "disc-" ids) and the same verified lat/lng, so a destination
+  // added via Discovery Engine and one resolved via manual search/inventory
+  // converge on one id — never a second, parallel identity for the same
+  // place. x/y are unused by any current UI (only the pilgrimage shrine map
+  // reads x/y, from a separate type) — kept only for shape consistency.
+  { id: "disc-kollam", name: "Kollam", district: "Kollam, Kerala", x: 110, y: 480, lat: 8.8851, lng: 76.5914 },
+  { id: "disc-kumarakom", name: "Kumarakom", district: "Kottayam, Kerala", x: 150, y: 320, lat: 9.6177, lng: 76.4303 },
+  { id: "disc-palakkad", name: "Palakkad", district: "Palakkad, Kerala", x: 230, y: 180, lat: 10.775, lng: 76.6511 },
+  { id: "disc-nilambur", name: "Nilambur", district: "Malappuram, Kerala", x: 240, y: 140, lat: 11.27694, lng: 76.22583 },
+  { id: "disc-kozhikode", name: "Kozhikode", district: "Kozhikode, Kerala", x: 180, y: 140, lat: 11.2588, lng: 75.7804 },
+  { id: "disc-kannur", name: "Kannur", district: "Kannur, Kerala", x: 150, y: 80, lat: 11.8745, lng: 75.3704 },
+  { id: "disc-bekal", name: "Bekal", district: "Kasaragod, Kerala", x: 120, y: 30, lat: 12.3914, lng: 75.0329 },
+  // Thiruvananthapuram (the capital city) and Thrissur (the cultural
+  // capital) are distinct places from Kovalam and Guruvayur respectively —
+  // both already have their own canonical entries above and must stay
+  // separate. These two give the city centers their own identity so the
+  // "Thiruvananthapuram"/"Thrissur" Popular quick-picks in lib/geocoding.ts
+  // (POPULAR_PLACES) resolve to a real canonical destination by name via
+  // lib/destination-resolution.ts, instead of keeping their "popular-*" id
+  // and finding zero inventory under it. "disc-thrissur" reuses the exact
+  // id and coordinates lib/discovery-data.ts already assigns that city, for
+  // the same convergent-id reason as the entries above; no equivalent
+  // Discovery Engine entry exists yet for Thiruvananthapuram city itself
+  // (only Kovalam/Varkala, both already separate places), so this mints a
+  // new id rather than reusing one. Neither city has any hotel/restaurant/
+  // activity inventory yet — this intentionally does not invent any; both
+  // continue to show an honest "no inventory here" state until real
+  // inventory is added under these ids.
+  { id: "disc-thiruvananthapuram", name: "Thiruvananthapuram", district: "Thiruvananthapuram, Kerala", x: 130, y: 520, lat: 8.5241, lng: 76.9366 },
+  { id: "disc-thrissur", name: "Thrissur", district: "Thrissur, Kerala", x: 210, y: 150, lat: 10.5276, lng: 76.2144 },
 ];
 
 export function getKeralaLocation(id: string) {
