@@ -30,10 +30,10 @@ const DOC_STATE_LABEL: Record<NonNullable<SubmittedDocument["state"]>, { label: 
   missing: { label: "Not uploaded", className: "text-red-700" },
 };
 
-/** A document the admin can tick: in backend mode only uploaded documents
- *  that are still waiting for review. */
+/** A document the admin can tick: one waiting for review. The fixed demo
+ *  samples have no per-document state, so all of theirs can be ticked. */
 function isCheckable(doc: SubmittedDocument) {
-  return !ADMIN_BACKEND_MODE || doc.state === "pending";
+  return doc.state === undefined || doc.state === "pending";
 }
 
 type QueueFilter = "open" | "decided";
@@ -71,11 +71,11 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const hasReviewable = !ADMIN_BACKEND_MODE || app.documents.some((d) => d.state === "pending");
+  const hasReviewable = app.documents.some(isCheckable);
   const canDecide = hasPermission(session.roles, "verification.decide") && isOpen(app) && hasReviewable;
 
   const requiredDocs = app.documents.filter((d) => d.required);
-  const allRequiredChecked = requiredDocs.every((d) => (ADMIN_BACKEND_MODE ? d.state === "verified" || (d.state === "pending" && checked.includes(d.name)) : checked.includes(d.name)));
+  const allRequiredChecked = requiredDocs.every((d) => d.state === "verified" || (isCheckable(d) && checked.includes(d.name)));
 
   const decide = async (status: VerificationDecision["status"]) => {
     setError(null);
@@ -125,10 +125,10 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
       <p className="font-body text-xs text-text-grey">
         {canDecide
           ? "Tick each document after you have checked it. Every required document must be checked before approval."
-          : ADMIN_BACKEND_MODE
+          : ADMIN_BACKEND_MODE || app.source === "website"
             ? isOpen(app)
-              ? "No uploaded document is waiting for review. The operator has to upload the rejected or missing documents."
-              : "Review state of each document in the backend."
+              ? "No uploaded document is waiting for review. The applicant has to upload the rejected or missing documents."
+              : "Review state of each document."
             : "Document files are not attached in demo mode."}
       </p>
       <ul className="mt-3 flex flex-col gap-2">
@@ -151,7 +151,7 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
       {canDecide && (
         <div className="mt-6">
           <label htmlFor="decision-reason" className="font-heading text-sm font-semibold uppercase tracking-wide text-navy">
-            {ADMIN_BACKEND_MODE ? "Reason (sent to the operator with rejected documents)" : "Reason (recorded in the audit log)"}
+            {ADMIN_BACKEND_MODE || app.source === "website" ? "Reason (sent to the applicant with rejected documents)" : "Reason (recorded in the audit log)"}
           </label>
           <textarea
             id="decision-reason"
@@ -261,7 +261,10 @@ export default function AdminVerificationPage() {
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-body text-sm font-semibold text-navy">{app.name}</p>
+                      <p className="font-body text-sm font-semibold text-navy">
+                        {app.name}
+                        {app.source === "website" && <span className="ml-2 rounded-full bg-mint px-2 py-0.5 align-middle font-body text-[11px] font-semibold text-navy">From website</span>}
+                      </p>
                       <StatusPill app={app} />
                     </div>
                     <p className="mt-1 font-body text-xs text-text-grey">

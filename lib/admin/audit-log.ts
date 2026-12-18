@@ -22,7 +22,12 @@ export type AuditAction =
   | "auth.sign_out"
   | "verification.approve"
   | "verification.reject"
-  | "verification.request_info";
+  | "verification.request_info"
+  | "listing.approve"
+  | "listing.reject"
+  | "trip.approve"
+  | "trip.request_changes"
+  | "booking.cancel";
 
 export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   "auth.sign_in": "Signed in",
@@ -30,6 +35,11 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   "verification.approve": "Approved application",
   "verification.reject": "Rejected application",
   "verification.request_info": "Requested more information",
+  "listing.approve": "Approved listing",
+  "listing.reject": "Rejected listing",
+  "trip.approve": "Approved trip cost",
+  "trip.request_changes": "Requested trip changes",
+  "booking.cancel": "Cancelled booking",
 };
 
 export interface AuditEntry {
@@ -86,7 +96,7 @@ export function demoEntryToRow(e: AuditEntry): AuditRow {
     actor: e.actorName,
     actorDetail: e.actorRoles.map((r) => ROLE_LABEL[r]).join(", "),
     action: AUDIT_ACTION_LABEL[e.action],
-    kind: e.action.startsWith("verification.") ? "verification" : "auth",
+    kind: e.action.startsWith("verification.") ? "verification" : e.action.startsWith("auth.") ? "auth" : "other",
     target: e.target,
     reason: e.reason,
   };

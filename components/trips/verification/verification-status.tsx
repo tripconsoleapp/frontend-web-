@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Clock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/mock-trips";
 import { useTripContext } from "@/lib/use-trip-context";
 import { TripRecord, TripVerification, getServicesDraft, getTripRecord, saveTripRecord } from "@/lib/listing-draft";
+import { getInboxRequest, submitInboxRequest, useDemoInbox } from "@/lib/demo-inbox";
 import { computeTripPricing, createCostSnapshot, createNotification, currentCostSnapshot, supersedeCostSnapshots } from "@/lib/trip-operations";
 
 const AFFECTED_LABEL: Record<NonNullable<TripVerification["affectedSection"]>, string> = {
@@ -26,6 +27,43 @@ const AFFECTED_HREF: Record<NonNullable<TripVerification["affectedSection"]>, (t
   activities: () => "/trips/create/services/activities",
   passengers: (tripId) => `/trips/${tripId}/passengers`,
 };
+
+/** Records the admin's verdict on the current cost snapshot, with the
+ *  Organizer's notification. Returns null if there is nothing to decide. */
+function applyVerificationDecision(
+  tripId: string,
+  outcome: "approved" | "needs_changes",
+  notes: string | null,
+  affectedSection: NonNullable<TripVerification["affectedSection"]> | null
+): TripRecord | null {
+  const record = getTripRecord();
+  const snapshot = currentCostSnapshot(record.costSnapshots);
+  if (record.id !== tripId || !snapshot) return null;
+  const notification =
+    outcome === "approved"
+      ? createNotification({
+          type: "verification",
+          severity: "success",
+          title: "Trip verified",
+          message: `Your cost snapshot (version ${snapshot.version}) has been approved. Payment is now available.`,
+          actionHref: `/trips/${tripId}/payment`,
+        })
+      : createNotification({
+          type: "verification",
+          severity: "action_required",
+          title: "Changes requested",
+          message: notes ?? "TripConsole has requested changes to this submission.",
+          actionHref: `/trips/${tripId}/verification`,
+        });
+  const next: TripRecord = {
+    ...record,
+    status: outcome === "approved" && record.status === "submitted" ? "verified" : record.status,
+    verification: { status: outcome, reviewedAt: new Date().toISOString(), notes, affectedSection, snapshotId: snapshot.id },
+    notifications: [...record.notifications, notification],
+  };
+  saveTripRecord(next);
+  return next;
+}
 
 export function VerificationStatus({ tripId }: { tripId: string }) {
   const router = useRouter();
@@ -50,6 +88,55 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
     return () => clearTimeout(t);
   }, [record, shouldReduce]);
 
+  // Demo inbox (lib/demo-inbox.ts): a snapshot waiting for verification is
+  // sent to the Admin Panel, and the admin's decision is applied here.
+  const inbox = useDemoInbox();
+  const waitingSnapshotId =
+    record && record.id === tripId && (record.verification.status === "pending" || record.verification.status === "in_review")
+      ? currentCostSnapshot(record.costSnapshots)?.id ?? null
+      : null;
+
+  useEffect(() => {
+    if (!record || !waitingSnapshotId) return;
+    const existing = getInboxRequest(`trip:${record.id}`);
+    if (existing && existing.snapshotId === waitingSnapshotId) return;
+    const snapshot = currentCostSnapshot(record.costSnapshots);
+    submitInboxRequest({
+      id: `trip:${record.id}`,
+      kind: "trip",
+      title: trip.tripName || "Untitled trip",
+      subtitle: [record.reference, `${snapshot?.totalTravelerCount ?? trip.passengerCount} travellers`].filter(Boolean).join(" · "),
+      snapshotId: waitingSnapshotId,
+      details: [
+        ["Reference", record.reference ?? "—"],
+        ["Route", trip.routeLabel || "—"],
+        ["Dates", trip.dateRangeLabel || "—"],
+        ["Travellers", String(snapshot?.totalTravelerCount ?? trip.passengerCount)],
+        ["Cost snapshot", snapshot ? `${formatCurrency(snapshot.total)} (version ${snapshot.version})` : "—"],
+      ],
+      documents: [],
+    });
+  }, [record, waitingSnapshotId, trip]);
+
+  const adminDecision = (() => {
+    if (!record || !waitingSnapshotId) return null;
+    const request = inbox.requests.find((r) => r.id === `trip:${record.id}`);
+    if (!request || request.snapshotId !== waitingSnapshotId || request.status === "pending") return null;
+    return request.history[request.history.length - 1] ?? null;
+  })();
+
+  useEffect(() => {
+    if (!adminDecision) return;
+    const t = setTimeout(() => {
+      const next =
+        adminDecision.status === "approved"
+          ? applyVerificationDecision(tripId, "approved", null, null)
+          : applyVerificationDecision(tripId, "needs_changes", adminDecision.reason, adminDecision.affectedSection ?? null);
+      if (next) setRecord(next);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [adminDecision, tripId]);
+
   if (!record) {
     return <div className="h-64 animate-pulse rounded-2xl bg-navy/[0.04]" />;
   }
@@ -70,33 +157,6 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
   function persist(next: TripRecord) {
     saveTripRecord(next);
     setRecord(next);
-  }
-
-  function decide(outcome: "approved" | "needs_changes", notes: string | null, affectedSection: NonNullable<TripVerification["affectedSection"]> | null) {
-    if (!record || !snapshot) return;
-    const notification =
-      outcome === "approved"
-        ? createNotification({
-            type: "verification",
-            severity: "success",
-            title: "Trip verified",
-            message: `Your cost snapshot (version ${snapshot.version}) has been approved. Payment is now available.`,
-            actionHref: `/trips/${tripId}/payment`,
-          })
-        : createNotification({
-            type: "verification",
-            severity: "action_required",
-            title: "Changes requested",
-            message: notes ?? "TripConsole has requested changes to this submission.",
-            actionHref: `/trips/${tripId}/verification`,
-          });
-    const next: TripRecord = {
-      ...record,
-      status: outcome === "approved" && record.status === "submitted" ? "verified" : record.status,
-      verification: { status: outcome, reviewedAt: new Date().toISOString(), notes, affectedSection, snapshotId: snapshot.id },
-      notifications: [...record.notifications, notification],
-    };
-    persist(next);
   }
 
   function resubmit() {
@@ -136,20 +196,13 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
         <>
           <StatusCard icon={Clock} tone="active" title="Under Review" body="TripConsole is checking trip details, pricing, and the submitted cost snapshot." />
           <div className="rounded-2xl border border-dashed border-navy/20 p-6">
-            <p className="font-body text-xs font-semibold uppercase tracking-wide text-text-grey">Demo · Reviewer Actions</p>
-            <p className="mt-1 font-body text-sm text-text-grey">This prototype has no live admin backend — use these controls to simulate the reviewer's decision.</p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button type="button" onClick={() => decide("approved", null, null)} className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 font-body text-sm font-semibold text-white transition-colors hover:bg-navy/90">
-                <Check size={14} /> Approve
-              </button>
-              <button
-                type="button"
-                onClick={() => decide("needs_changes", "Transport capacity needs adjustment for the current passenger count.", "vehicle")}
-                className="inline-flex items-center gap-1.5 rounded-full border border-navy/20 px-5 py-2.5 font-body text-sm font-semibold text-navy transition-colors hover:bg-navy/5"
-              >
-                Request Changes
-              </button>
-            </div>
+            <p className="font-body text-xs font-semibold uppercase tracking-wide text-text-grey">Demo · Admin Panel</p>
+            <p className="mt-1 font-body text-sm text-text-grey">
+              This request is in the Admin Panel under Trips &amp; Bookings. When an admin approves it or asks for changes, the result appears here.
+            </p>
+            <Link href="/admin/bookings" target="_blank" className="mt-3 inline-flex items-center gap-1.5 font-body text-sm font-semibold text-orange underline underline-offset-2">
+              Open the Admin Panel <ArrowRight size={13} />
+            </Link>
           </div>
         </>
       )}

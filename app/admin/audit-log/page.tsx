@@ -11,6 +11,7 @@ import { useBackendData } from "@/lib/admin/use-backend-data";
 const FILTERS: { id: "all" | AuditKind; label: string }[] = [
   { id: "all", label: "All" },
   { id: "verification", label: "Verification" },
+  { id: "other", label: "Listings, trips & bookings" },
   { id: "auth", label: "Sign-ins" },
 ];
 
