@@ -6,18 +6,35 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { hasPermission } from "@/lib/admin/roles";
-import type { AdminSession } from "@/lib/admin/session";
+import { ADMIN_BACKEND_MODE, type AdminSession } from "@/lib/admin/session";
+import { useBackendData } from "@/lib/admin/use-backend-data";
 import {
   APPLICANT_TYPE_LABEL,
   APPLICATION_STATUS_CLASS,
   APPLICATION_STATUS_LABEL,
   decideApplication,
+  decideBackendApplication,
   isOpen,
+  loadBackendApplications,
   useVerificationQueue,
   type ApplicantType,
+  type SubmittedDocument,
   type VerificationApplication,
   type VerificationDecision,
 } from "@/lib/admin/verification-queue";
+
+const DOC_STATE_LABEL: Record<NonNullable<SubmittedDocument["state"]>, { label: string; className: string }> = {
+  pending: { label: "Waiting for review", className: "text-orange" },
+  verified: { label: "Approved", className: "text-navy" },
+  rejected: { label: "Rejected", className: "text-red-700" },
+  missing: { label: "Not uploaded", className: "text-red-700" },
+};
+
+/** A document the admin can tick: in backend mode only uploaded documents
+ *  that are still waiting for review. */
+function isCheckable(doc: SubmittedDocument) {
+  return !ADMIN_BACKEND_MODE || doc.state === "pending";
+}
 
 type QueueFilter = "open" | "decided";
 type TypeFilter = "ALL" | ApplicantType;
@@ -53,15 +70,19 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
   const [checked, setChecked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const canDecide = hasPermission(session.roles, "verification.decide") && isOpen(app);
+  const [busy, setBusy] = useState(false);
+  const hasReviewable = !ADMIN_BACKEND_MODE || app.documents.some((d) => d.state === "pending");
+  const canDecide = hasPermission(session.roles, "verification.decide") && isOpen(app) && hasReviewable;
 
   const requiredDocs = app.documents.filter((d) => d.required);
-  const allRequiredChecked = requiredDocs.every((d) => checked.includes(d.name));
+  const allRequiredChecked = requiredDocs.every((d) => (ADMIN_BACKEND_MODE ? d.state === "verified" || (d.state === "pending" && checked.includes(d.name)) : checked.includes(d.name)));
 
-  const decide = (status: VerificationDecision["status"]) => {
+  const decide = async (status: VerificationDecision["status"]) => {
     setError(null);
+    setBusy(true);
     try {
-      decideApplication(session, app.id, status, reason, checked);
+      if (ADMIN_BACKEND_MODE) await decideBackendApplication(app, status, reason, checked);
+      else decideApplication(session, app.id, status, reason, checked);
       // Keep this application on screen so the admin sees the result,
       // even though it has now left the "Open" list.
       onDecided(app.id);
@@ -69,6 +90,8 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
       setChecked([]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -90,26 +113,35 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
         <div><dt className="text-text-grey">City</dt><dd className="font-medium text-navy">{app.city}</dd></div>
         <div><dt className="text-text-grey">Phone</dt><dd className="font-medium text-navy">{app.phone}</dd></div>
         <div><dt className="text-text-grey">Email</dt><dd className="truncate font-medium text-navy">{app.email}</dd></div>
-        <div className="col-span-2">
-          <dt className="text-text-grey">{app.applicantType === "OPERATOR" ? "Service categories" : "Languages and regions"}</dt>
-          <dd className="font-medium text-navy">{app.categories.join(", ")}</dd>
-        </div>
+        {app.categories.length > 0 && (
+          <div className="col-span-2">
+            <dt className="text-text-grey">{app.applicantType === "OPERATOR" ? "Service categories" : "Languages and regions"}</dt>
+            <dd className="font-medium text-navy">{app.categories.join(", ")}</dd>
+          </div>
+        )}
       </dl>
 
       <h3 className="mt-6 font-heading text-sm font-semibold uppercase tracking-wide text-navy">Documents</h3>
       <p className="font-body text-xs text-text-grey">
-        {canDecide ? "Tick each document after you have checked it. Every required document must be checked before approval." : "Document files are not attached in demo mode."}
+        {canDecide
+          ? "Tick each document after you have checked it. Every required document must be checked before approval."
+          : ADMIN_BACKEND_MODE
+            ? isOpen(app)
+              ? "No uploaded document is waiting for review. The operator has to upload the rejected or missing documents."
+              : "Review state of each document in the backend."
+            : "Document files are not attached in demo mode."}
       </p>
       <ul className="mt-3 flex flex-col gap-2">
         {app.documents.map((doc) => (
           <li key={doc.name}>
-            <label className={cn("flex items-center gap-3 rounded-xl border border-navy/10 px-3 py-2", canDecide && "cursor-pointer hover:bg-navy/[0.02]")}>
-              {canDecide ? (
+            <label className={cn("flex items-center gap-3 rounded-xl border border-navy/10 px-3 py-2", canDecide && isCheckable(doc) && "cursor-pointer hover:bg-navy/[0.02]")}>
+              {canDecide && isCheckable(doc) ? (
                 <input type="checkbox" checked={checked.includes(doc.name)} onChange={() => toggle(doc.name)} className="accent-orange" />
               ) : (
                 <FileText size={15} className="text-text-grey" />
               )}
               <span className="flex-1 font-body text-sm text-navy">{doc.name}</span>
+              {doc.state && <span className={cn("font-body text-xs font-semibold", DOC_STATE_LABEL[doc.state].className)}>{DOC_STATE_LABEL[doc.state].label}</span>}
               <span className="font-body text-xs text-text-grey">{doc.required ? "Required" : "Optional"}</span>
             </label>
           </li>
@@ -119,7 +151,7 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
       {canDecide && (
         <div className="mt-6">
           <label htmlFor="decision-reason" className="font-heading text-sm font-semibold uppercase tracking-wide text-navy">
-            Reason (recorded in the audit log)
+            {ADMIN_BACKEND_MODE ? "Reason (sent to the operator with rejected documents)" : "Reason (recorded in the audit log)"}
           </label>
           <textarea
             id="decision-reason"
@@ -131,13 +163,13 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
           />
           {error && <p className="mt-2 font-body text-sm text-red-700">{error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="accent" size="sm" onClick={() => decide("approved")} disabled={!allRequiredChecked || !reason.trim()} className="gap-1.5 disabled:opacity-40">
+            <Button variant="accent" size="sm" onClick={() => decide("approved")} disabled={busy || !allRequiredChecked || !reason.trim()} className="gap-1.5 disabled:opacity-40">
               <CheckCircle2 size={15} /> Approve
             </Button>
-            <Button variant="outline" size="sm" onClick={() => decide("info_requested")} disabled={!reason.trim()} className="gap-1.5 disabled:opacity-40">
+            <Button variant="outline" size="sm" onClick={() => decide("info_requested")} disabled={busy || !reason.trim()} className="gap-1.5 disabled:opacity-40">
               <Info size={15} /> Request more info
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => decide("rejected")} disabled={!reason.trim()} className="gap-1.5 text-red-700 disabled:opacity-40">
+            <Button variant="ghost" size="sm" onClick={() => decide("rejected")} disabled={busy || !reason.trim()} className="gap-1.5 text-red-700 disabled:opacity-40">
               <XCircle size={15} /> Reject
             </Button>
           </div>
@@ -169,7 +201,14 @@ function ApplicationDetail({ app, session, onDecided }: { app: VerificationAppli
 }
 
 export default function AdminVerificationPage() {
-  const { apps } = useVerificationQueue();
+  const demo = useVerificationQueue();
+  const backend = useBackendData(loadBackendApplications, ADMIN_BACKEND_MODE);
+  const apps = useMemo(() => (ADMIN_BACKEND_MODE ? backend.data ?? [] : demo.apps), [backend.data, demo.apps]);
+  const { reload } = backend;
+  const onDecided = (id: string) => {
+    setSelectedId(id);
+    if (ADMIN_BACKEND_MODE) reload();
+  };
   const [queue, setQueue] = useState<QueueFilter>("open");
   const [type, setType] = useState<TypeFilter>("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -195,8 +234,18 @@ export default function AdminVerificationPage() {
             <span className="mx-2 h-5 w-px bg-navy/10" />
             <FilterButton active={type === "ALL"} onClick={() => setType("ALL")}>All</FilterButton>
             <FilterButton active={type === "OPERATOR"} onClick={() => setType("OPERATOR")}>Operators</FilterButton>
-            <FilterButton active={type === "COORDINATOR"} onClick={() => setType("COORDINATOR")}>Coordinators</FilterButton>
+            {!ADMIN_BACKEND_MODE && <FilterButton active={type === "COORDINATOR"} onClick={() => setType("COORDINATOR")}>Coordinators</FilterButton>}
+            {ADMIN_BACKEND_MODE && (
+              <Button variant="ghost" size="sm" onClick={reload} className="ml-auto">
+                Refresh
+              </Button>
+            )}
           </div>
+          {ADMIN_BACKEND_MODE && (
+            <p className="font-body text-xs text-text-grey">Operators from the backend. Field Coordinator verification isn&apos;t in the backend yet.</p>
+          )}
+          {backend.error && <p className="rounded-xl bg-red-50 p-3 font-body text-sm text-red-700">{backend.error}</p>}
+          {ADMIN_BACKEND_MODE && backend.loading && !backend.data && <p className="font-body text-sm text-text-grey">Loading…</p>}
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul className="flex flex-col gap-2">
@@ -223,7 +272,7 @@ export default function AdminVerificationPage() {
               ))}
             </ul>
 
-            {selected ? <ApplicationDetail key={selected.id} app={selected} session={session} onDecided={setSelectedId} /> : null}
+            {selected ? <ApplicationDetail key={`${selected.id}:${selected.status}`} app={selected} session={session} onDecided={onDecided} /> : null}
           </div>
         </div>
       )}

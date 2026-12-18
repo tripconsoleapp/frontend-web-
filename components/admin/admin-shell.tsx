@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
-import { Lock, LogOut, Menu, ShieldAlert, X } from "lucide-react";
+import { LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buttonVariants } from "@/components/ui/button";
-import { ADMIN_PANEL_AVAILABLE, useAdminSession, type AdminSession } from "@/lib/admin/session";
+import { ADMIN_BACKEND_MODE, useAdminSession, type AdminSession } from "@/lib/admin/session";
 import { hasPermission, ROLE_LABEL, type AdminPermission } from "@/lib/admin/roles";
 import { ADMIN_NAV } from "./admin-nav";
 
@@ -66,7 +66,6 @@ function CenteredNotice({ icon, title, body, action }: { icon: ReactNode; title:
 
 /**
  * Shared layout and access gate for every admin page.
- * - Not in demo mode: explains that admin sign-in needs the backend.
  * - No admin session: sends the visitor to /admin/login.
  * - Signed in but without `permission`: shows a no-access notice instead
  *   of the page (the sidebar already hides links the admin can't use).
@@ -86,18 +85,8 @@ export function AdminShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (loaded && ADMIN_PANEL_AVAILABLE && !session) router.replace("/admin/login");
+    if (loaded && !session) router.replace("/admin/login");
   }, [loaded, session, router]);
-
-  if (!ADMIN_PANEL_AVAILABLE) {
-    return (
-      <CenteredNotice
-        icon={<Lock size={24} />}
-        title="Admin sign-in isn't connected yet"
-        body="The admin panel currently runs only in demo mode (NEXT_PUBLIC_DEMO_MODE=true). Real admin login needs admin authentication in the backend."
-      />
-    );
-  }
 
   if (!loaded || !session) {
     return <div className="mx-auto mt-24 h-64 w-full max-w-5xl animate-pulse rounded-2xl bg-navy/[0.04]" />;
@@ -127,7 +116,7 @@ export function AdminShell({
         <Link href="/admin/dashboard" className="px-6 pb-1 font-heading text-base font-bold text-white">
           TripConsole
         </Link>
-        <p className="px-6 pb-6 font-body text-[11px] font-semibold uppercase tracking-wide text-white/40">Admin Panel · Demo</p>
+        <p className="px-6 pb-6 font-body text-[11px] font-semibold uppercase tracking-wide text-white/40">{ADMIN_BACKEND_MODE ? "Admin Panel" : "Admin Panel · Demo"}</p>
         <NavLinks session={session} pathname={pathname} />
         <SidebarFooter session={session} onSignOut={handleSignOut} />
       </aside>
@@ -151,7 +140,11 @@ export function AdminShell({
       <div className="min-h-screen px-6 pb-10 pt-20 lg:ml-60 lg:px-10 lg:pt-8 xl:px-14">
         <div className="flex items-center justify-between gap-4 border-b border-navy/10 pb-5">
           <h1 className="font-heading text-xl font-bold text-navy sm:text-2xl">{title}</h1>
-          <span className="rounded-full bg-orange/10 px-3 py-1 font-body text-xs font-semibold uppercase tracking-wide text-orange">Demo data</span>
+          {ADMIN_BACKEND_MODE ? (
+            <span className="rounded-full bg-mint px-3 py-1 font-body text-xs font-semibold uppercase tracking-wide text-navy">Backend</span>
+          ) : (
+            <span className="rounded-full bg-orange/10 px-3 py-1 font-body text-xs font-semibold uppercase tracking-wide text-orange">Demo data</span>
+          )}
         </div>
         <main className="mt-6">
           {allowed ? (

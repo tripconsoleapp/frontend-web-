@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Banknote, Database, History, ShieldCheck } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { getCatalogStats } from "@/lib/admin/catalog-stats";
+import { getCatalogStats, loadBackendListingStats } from "@/lib/admin/catalog-stats";
 import { hasPermission } from "@/lib/admin/roles";
-import { AUDIT_ACTION_LABEL, useAuditLog } from "@/lib/admin/audit-log";
-import { APPLICANT_TYPE_LABEL, isOpen, useVerificationQueue } from "@/lib/admin/verification-queue";
+import { ADMIN_BACKEND_MODE } from "@/lib/admin/session";
+import { demoEntryToRow, loadBackendAuditRows, useAuditLog } from "@/lib/admin/audit-log";
+import { APPLICANT_TYPE_LABEL, isOpen, loadBackendApplications, useVerificationQueue } from "@/lib/admin/verification-queue";
+import { useBackendData } from "@/lib/admin/use-backend-data";
+
+const loadRecentActivity = () => loadBackendAuditRows(5);
 
 function formatWhen(iso: string) {
   return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -21,9 +25,16 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 }
 
 export default function AdminDashboardPage() {
-  const { apps } = useVerificationQueue();
-  const { entries } = useAuditLog();
-  const catalog = getCatalogStats();
+  const demoQueue = useVerificationQueue();
+  const demoLog = useAuditLog();
+  const backendApps = useBackendData(loadBackendApplications, ADMIN_BACKEND_MODE);
+  const backendStats = useBackendData(loadBackendListingStats, ADMIN_BACKEND_MODE);
+  const backendLog = useBackendData(loadRecentActivity, ADMIN_BACKEND_MODE);
+
+  const apps = ADMIN_BACKEND_MODE ? backendApps.data ?? [] : demoQueue.apps;
+  const catalog = ADMIN_BACKEND_MODE ? backendStats.data ?? [] : getCatalogStats();
+  const entries = ADMIN_BACKEND_MODE ? backendLog.data ?? [] : demoLog.entries.map(demoEntryToRow);
+  const loadError = backendApps.error ?? backendStats.error ?? backendLog.error;
 
   const open = apps.filter(isOpen);
   const pendingOperators = open.filter((a) => a.applicantType === "OPERATOR").length;
@@ -37,6 +48,7 @@ export default function AdminDashboardPage() {
             <h2 className="font-heading text-2xl font-bold text-navy">Welcome, {session.name}.</h2>
             <p className="mt-1 font-body text-sm text-text-grey">Platform overview and the items that need attention.</p>
           </div>
+          {loadError && <p className="rounded-xl bg-red-50 p-3 font-body text-sm text-red-700">Couldn&apos;t load everything from the backend: {loadError}</p>}
 
           <div className="grid gap-4 md:grid-cols-3">
             <Card className="md:col-span-1">
@@ -58,7 +70,7 @@ export default function AdminDashboardPage() {
             <Card className="md:col-span-2">
               <div className="flex items-center gap-2 text-navy">
                 <Database size={18} />
-                <h3 className="font-heading text-sm font-semibold uppercase tracking-wide">Listing records the app reads today</h3>
+                <h3 className="font-heading text-sm font-semibold uppercase tracking-wide">{ADMIN_BACKEND_MODE ? "Live listings in the backend" : "Listing records the app reads today"}</h3>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {catalog.map((stat) => (
@@ -69,7 +81,9 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
               <p className="mt-3 font-body text-xs text-text-grey">
-                Counted from the frontend&apos;s demo catalogs. Hotels exist in two separate catalogs until listing data moves to the backend.
+                {ADMIN_BACKEND_MODE
+                  ? "Verified, active listings in the backend database."
+                  : "Counted from the frontend's demo catalogs. Hotels exist in two separate catalogs until listing data moves to the backend."}
               </p>
             </Card>
           </div>
@@ -105,7 +119,7 @@ export default function AdminDashboardPage() {
                   {entries.slice(0, 5).map((e) => (
                     <li key={e.id} className="py-2">
                       <p className="font-body text-sm text-navy">
-                        <span className="font-semibold">{e.actorName}</span> · {AUDIT_ACTION_LABEL[e.action]}
+                        <span className="font-semibold">{e.actor}</span> · {e.action}
                         {e.target ? ` · ${e.target}` : ""}
                       </p>
                       <p className="font-body text-xs text-text-grey">{formatWhen(e.at)}</p>

@@ -6,9 +6,11 @@
  * NOT shown: there are no verified transaction records yet (report §3.1,
  * §3.7).
  *
- * TODO(backend): once listings move to the backend (report review §3.8),
- * replace these imports with an admin stats endpoint.
+ * Backend mode: loadBackendListingStats() counts the verified, active
+ * listings in the backend database instead (GET /search/listings).
  */
+
+import { adminFetch } from "./backend-client";
 
 import { HOTELS } from "@/lib/mock-hotel-catalog";
 import { MOCK_HOTELS } from "@/lib/hotel-booking-data";
@@ -34,4 +36,20 @@ export function getCatalogStats(): CatalogStat[] {
     { key: "vehicles", label: "Private vehicles", count: MOCK_VEHICLES.length, source: "lib/vehicle-booking-data.ts" },
     { key: "ksrtc", label: "KSRTC services", count: MOCK_KSRTC_SERVICES.length, source: "lib/vehicle-booking-data.ts" },
   ];
+}
+
+const BACKEND_LISTING_TYPES = [
+  { type: "HOTEL", label: "Hotels" },
+  { type: "RESTAURANT", label: "Restaurants" },
+  { type: "ACTIVITY", label: "Activities" },
+  { type: "VEHICLE", label: "Vehicles" },
+] as const;
+
+export async function loadBackendListingStats(): Promise<CatalogStat[]> {
+  return Promise.all(
+    BACKEND_LISTING_TYPES.map(async ({ type, label }) => {
+      const res = await adminFetch<{ meta: { totalInDb: number } }>(`/search/listings?type=${type}&limit=1`);
+      return { key: type.toLowerCase(), label, count: res.meta.totalInDb, source: `Backend: listings of type ${type}` };
+    })
+  );
 }
