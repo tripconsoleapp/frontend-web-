@@ -12,6 +12,8 @@
  * `lib/kerala-locations.ts`.
  */
 
+import { MORE_PLACES, type PlaceImage } from "./more-places";
+
 export type ActivityCategory =
   | "Adventure"
   | "Nature"
@@ -3044,6 +3046,7 @@ export const ACTIVITIES: Activity[] = [
     difficulty: "Easy",
     cancellationPolicy: "Free cancellation up to 24 hours before start time.",
   },
+  ...moreActivities(),
 ];
 
 export const HIDDEN_GEMS: HiddenGem[] = [
@@ -3192,6 +3195,38 @@ export const HIDDEN_GEMS: HiddenGem[] = [
     lng: 75.0441,
   },
 ];
+
+// ---------- Six more destinations (lib/more-places.ts) ----------
+function moreActivities(): Activity[] {
+  const image: Record<PlaceImage, string> = { beach: IMG.kozhikodeBeach, hill: IMG.mountainSunrise, forest: IMG.nilamburForest, heritage: IMG.heritageWalk, town: IMG.heritageWalk, lake: IMG.backwaterBoat, pool: IMG.backwaterBoat };
+  return MORE_PLACES.flatMap((place) =>
+    place.activities.map((a): Activity => ({
+      id: `${place.id}-${a.slug.replace(/^[a-z]+-/, "")}`,
+      destinationId: place.id,
+      name: a.name,
+      category: a.category,
+      heroImage: image[a.image],
+      galleryImages: [IMG.localFood],
+      rating: a.rating,
+      reviewCount: a.reviews,
+      durationHours: a.durationHours,
+      capacity: a.capacity,
+      pricingType: a.pricing,
+      unitPrice: a.price,
+      location: a.area,
+      lat: a.lat,
+      lng: a.lng,
+      description: a.description,
+      highlights: a.highlights,
+      included: a.included,
+      excluded: a.excluded,
+      meetingPoint: a.meetingPoint,
+      timesAvailable: a.times,
+      difficulty: a.difficulty,
+      cancellationPolicy: "Free cancellation up to 24 hours before start time.",
+    }))
+  );
+}
 
 export function getActivitiesForDestination(destinationId: string) {
   return ACTIVITIES.filter((a) => a.destinationId === destinationId);

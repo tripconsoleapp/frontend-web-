@@ -14,6 +14,8 @@
  * it's demo data.
  */
 
+import { MORE_PLACES, familyRoomPrice, type PlaceImage, type StayKind } from "./more-places";
+
 export type CancellationTerms = "free" | "non_refundable";
 export type MealPlan = "room_only" | "breakfast_included" | "half_board";
 export type PropertyType = "Hotel" | "Resort" | "Villa" | "Homestay";
@@ -91,6 +93,12 @@ export const HOTEL_DESTINATIONS: HotelDestination[] = [
   { id: "erumeli", name: "Erumeli", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1644773182204-f0bf03cae0cb?auto=format&fit=crop&w=800&q=80" },
   { id: "chottanikkara", name: "Chottanikkara", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1644773182204-f0bf03cae0cb?auto=format&fit=crop&w=800&q=80" },
   { id: "ambalapuzha", name: "Ambalapuzha", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1644773182204-f0bf03cae0cb?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-varkala", name: "Varkala", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-vagamon", name: "Vagamon", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1598091383021-15ddea10925d?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-athirappilly", name: "Athirappilly", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-thrissur", name: "Thrissur", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-pathanamthitta", name: "Pathanamthitta", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80" },
+  { id: "disc-thiruvananthapuram", name: "Thiruvananthapuram", region: "Kerala", heroImage: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80" },
 ];
 
 const IMG = {
@@ -172,6 +180,35 @@ function makeHotel(input: {
     ],
     rooms: input.rooms,
   };
+}
+
+// ---------- Six more destinations (lib/more-places.ts) ----------
+function moreHotels(): Hotel[] {
+  const image: Record<PlaceImage, string> = { beach: IMG.beachfront, hill: IMG.hillPool, forest: IMG.forestVilla, heritage: IMG.heritageFacade, town: IMG.resortExterior, lake: IMG.backwaterHouseboat, pool: IMG.poolDusk };
+  const kind: Record<StayKind, PropertyType> = { Resort: "Resort", Hotel: "Hotel", Homestay: "Homestay", Heritage: "Villa" };
+  return MORE_PLACES.flatMap((place) =>
+    place.stays.map((stay, i) => {
+      const id = `hb-${place.id.replace("disc-", "")}-${String(i + 1).padStart(2, "0")}`;
+      const free = stay.tier !== "budget";
+      return makeHotel({
+        id,
+        destinationId: place.id,
+        name: stay.name,
+        propertyType: kind[stay.kind],
+        distanceLabel: stay.area,
+        starRating: stay.tier === "premium" ? 5 : stay.tier === "mid" ? 4 : 2,
+        guestRating: Math.round(stay.rating * 2 * 10) / 10,
+        reviewCount: stay.reviews,
+        description: stay.description,
+        amenityPool: stay.tier === "premium" ? "full" : stay.tier === "mid" ? "mid" : "simple",
+        images: [image[stay.image], IMG.dining],
+        rooms: [
+          room(id, 1, { name: stay.tier === "budget" ? "Standard Room" : `${stay.view} Room`, bedType: stay.tier === "budget" ? "2 Twin Beds" : "1 King Bed", maxGuests: 2, pricePerNight: stay.price, image: stay.tier === "budget" ? IMG.roomTwin : IMG.roomKing, mealPlan: stay.tier === "budget" ? "room_only" : "breakfast_included", cancellation: free ? "free" : "non_refundable" }),
+          room(id, 2, { name: stay.tier === "premium" ? "Suite" : "Family Room", bedType: "2 Queen Beds", maxGuests: 4, pricePerNight: familyRoomPrice(stay), image: stay.tier === "premium" ? IMG.roomSuite : IMG.roomFamily, mealPlan: stay.tier === "premium" ? "half_board" : "breakfast_included", cancellation: free ? "free" : "non_refundable" }),
+        ],
+      });
+    })
+  );
 }
 
 export const MOCK_HOTELS: Hotel[] = [
@@ -598,6 +635,7 @@ export const MOCK_HOTELS: Hotel[] = [
   // ---------------- Ambalapuzha (top-up, demo) ----------------
   makeHotel({ id: "hb-ambalapuzha-02", destinationId: "ambalapuzha", name: "Paddy Fields Homestay (Demo)", propertyType: "Homestay", distanceLabel: "3 km from temple", starRating: 3, guestRating: 8.2, reviewCount: 26, description: "Demo catalog entry — a homestay among the Kuttanad paddy fields, with temple-payasam tasting arranged by the hosts.", amenityPool: "mid", images: [IMG.paddyPool], rooms: [room("hb-ambalapuzha-02", 1, { name: "Paddy View Room", bedType: "1 Queen Bed", maxGuests: 2, pricePerNight: 2000, image: IMG.roomTwin, mealPlan: "breakfast_included", cancellation: "free" })] }),
   makeHotel({ id: "hb-ambalapuzha-03", destinationId: "ambalapuzha", name: "Ambalapuzha Budget Lodge (Demo)", propertyType: "Hotel", distanceLabel: "Town centre", starRating: 2, guestRating: 6.8, reviewCount: 19, description: "Demo catalog entry — basic rooms on the highway, 15 minutes from Alappuzha town.", amenityPool: "simple", images: [IMG.budgetRoom], rooms: [room("hb-ambalapuzha-03", 1, { name: "Standard Room", bedType: "2 Twin Beds", maxGuests: 2, pricePerNight: 1000, image: IMG.roomTwin, mealPlan: "room_only", cancellation: "non_refundable" })] }),
+  ...moreHotels(),
 ];
 
 export function getHotelById(hotelId: string): Hotel | null {

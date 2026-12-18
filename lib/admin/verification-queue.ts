@@ -18,7 +18,9 @@
  * the audit entry. Coordinator verification is not in the backend yet.
  */
 
+import { useMemo } from "react";
 import { createBrowserStore, useIsClient } from "./browser-store";
+import { decideInboxRequest, getInboxRequest, useDemoInbox, type InboxDocument, type InboxRequest } from "@/lib/demo-inbox";
 import { appendAuditEntry } from "./audit-log";
 import { adminFetch } from "./backend-client";
 import type { AdminSession } from "./session";
@@ -78,6 +80,9 @@ export interface VerificationApplication {
   documents: SubmittedDocument[];
   status: ApplicationStatus;
   decisions: VerificationDecision[];
+  /** "website": sent from this browser's website in demo mode
+   *  (lib/demo-inbox.ts), as opposed to a fixed sample. */
+  source?: "website";
 }
 
 const OPERATOR_DOCS: SubmittedDocument[] = [
@@ -161,6 +166,10 @@ export function decideApplication(
   reason: string,
   checkedDocuments: string[]
 ): VerificationApplication[] {
+  if (appId.startsWith(INBOX_PREFIX)) {
+    decideWebsiteApplication(session, appId, status, reason, checkedDocuments);
+    return read();
+  }
   const apps = read();
   const app = apps.find((a) => a.id === appId);
   if (!app) throw new Error("Application not found.");
@@ -186,9 +195,75 @@ export function decideApplication(
 }
 
 export function useVerificationQueue() {
-  const apps = store.useValue();
+  const samples = store.useValue();
+  const inbox = useDemoInbox();
   const loaded = useIsClient();
+  const apps = useMemo(
+    () => [...inbox.requests.filter((r) => r.kind === "operator" || r.kind === "coordinator").map(inboxToApplication), ...samples],
+    [inbox, samples]
+  );
   return { apps, loaded };
+}
+
+// ─── Demo mode: applications sent from the website (lib/demo-inbox.ts) ──
+
+const INBOX_PREFIX = "inbox:";
+
+const INBOX_DOC_STATE: Record<InboxDocument["status"], NonNullable<SubmittedDocument["state"]>> = {
+  missing: "missing",
+  submitted: "pending",
+  approved: "verified",
+  rejected: "rejected",
+};
+
+function detail(request: InboxRequest, label: string) {
+  return request.details.find(([l]) => l === label)?.[1] ?? "—";
+}
+
+function inboxToApplication(request: InboxRequest): VerificationApplication {
+  const categories = detail(request, request.kind === "operator" ? "Services" : "Languages");
+  return {
+    id: `${INBOX_PREFIX}${request.id}`,
+    applicantType: request.kind === "operator" ? "OPERATOR" : "COORDINATOR",
+    name: request.title || "(no name)",
+    contactPerson: detail(request, "Contact person"),
+    phone: detail(request, "Phone"),
+    email: detail(request, "Email"),
+    city: detail(request, "City"),
+    categories: categories === "—" ? [] : categories.split(", "),
+    submittedAt: request.submittedAt,
+    documents: request.documents.map((d) => ({ id: d.key, name: d.name, required: d.required, state: INBOX_DOC_STATE[d.status] })),
+    status: request.status,
+    decisions: request.history.map((h) => ({ status: h.status, byId: "", byName: h.byName, at: h.at, reason: h.reason })),
+    source: "website",
+  };
+}
+
+function decideWebsiteApplication(session: AdminSession, appId: string, status: VerificationDecision["status"], reason: string, checkedDocuments: string[]) {
+  const request = getInboxRequest(appId.slice(INBOX_PREFIX.length));
+  if (!request) throw new Error("Application not found.");
+  const app = inboxToApplication(request);
+  if (!isOpen(app)) throw new Error("This application has already been decided.");
+  if (!reason.trim()) throw new Error("A reason is required.");
+  const pending = app.documents.filter((d) => d.state === "pending");
+  if (pending.length === 0) throw new Error("There are no documents waiting for review.");
+  if (status === "approved") {
+    const notReady = app.documents.filter((d) => d.required && d.state !== "verified" && !(d.state === "pending" && checkedDocuments.includes(d.name)));
+    if (notReady.length > 0) throw new Error(`Every required document must be uploaded and checked first: ${notReady.map((d) => d.name).join(", ")}.`);
+  }
+  if (status === "info_requested" && pending.every((d) => checkedDocuments.includes(d.name))) {
+    throw new Error("Untick the documents that need to be uploaded again.");
+  }
+  const checkedKeys = app.documents.filter((d) => checkedDocuments.includes(d.name)).map((d) => d.id ?? d.name);
+  decideInboxRequest(request.id, { status, reason: reason.trim(), byName: session.name, at: new Date().toISOString() }, checkedKeys);
+  appendAuditEntry({
+    actorId: session.id,
+    actorName: session.name,
+    actorRoles: session.roles,
+    action: status === "approved" ? "verification.approve" : status === "rejected" ? "verification.reject" : "verification.request_info",
+    target: `${APPLICANT_TYPE_LABEL[app.applicantType]} application: ${app.name}`,
+    reason: reason.trim(),
+  });
 }
 
 // ─── Backend mode ────────────────────────────────────────────────────────

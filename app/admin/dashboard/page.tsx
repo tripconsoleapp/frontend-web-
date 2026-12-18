@@ -9,6 +9,7 @@ import { ADMIN_BACKEND_MODE } from "@/lib/admin/session";
 import { demoEntryToRow, loadBackendAuditRows, useAuditLog } from "@/lib/admin/audit-log";
 import { APPLICANT_TYPE_LABEL, isOpen, loadBackendApplications, useVerificationQueue } from "@/lib/admin/verification-queue";
 import { useBackendData } from "@/lib/admin/use-backend-data";
+import { formatInr, useDemoInbox } from "@/lib/demo-inbox";
 
 const loadRecentActivity = () => loadBackendAuditRows(5);
 
@@ -35,6 +36,11 @@ export default function AdminDashboardPage() {
   const catalog = ADMIN_BACKEND_MODE ? backendStats.data ?? [] : getCatalogStats();
   const entries = ADMIN_BACKEND_MODE ? backendLog.data ?? [] : demoLog.entries.map(demoEntryToRow);
   const loadError = backendApps.error ?? backendStats.error ?? backendLog.error;
+
+  const inbox = useDemoInbox();
+  const listingsToReview = inbox.requests.filter((r) => r.kind === "listing" && r.status === "pending").length;
+  const tripsToVerify = inbox.requests.filter((r) => r.kind === "trip" && r.status === "pending").length;
+  const confirmedBookings = inbox.bookings.filter((b) => b.status === "confirmed");
 
   const open = apps.filter(isOpen);
   const pendingOperators = open.filter((a) => a.applicantType === "OPERATOR").length;
@@ -94,12 +100,46 @@ export default function AdminDashboardPage() {
                 <Banknote size={18} />
                 <h3 className="font-heading text-sm font-semibold uppercase tracking-wide">Bookings &amp; revenue</h3>
               </div>
-              <div className="mt-3 flex items-start gap-2 rounded-xl bg-navy/[0.03] p-3">
-                <AlertTriangle size={16} className="mt-0.5 shrink-0 text-orange" />
-                <p className="font-body text-sm text-navy">
-                  Not shown. Booking counts, revenue and commission will appear here once they come from verified backend transaction records. No assumed figures are displayed.
-                </p>
-              </div>
+              {ADMIN_BACKEND_MODE ? (
+                <div className="mt-3 flex items-start gap-2 rounded-xl bg-navy/[0.03] p-3">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-orange" />
+                  <p className="font-body text-sm text-navy">
+                    Not shown. Booking counts, revenue and commission will appear here once they come from verified backend transaction records. No assumed figures are displayed.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-3 grid grid-cols-3 gap-3">
+                    <div className="rounded-xl bg-navy/[0.03] p-3">
+                      <p className="font-heading text-xl font-bold text-navy">{confirmedBookings.length}</p>
+                      <p className="font-body text-xs text-text-grey">Confirmed bookings</p>
+                    </div>
+                    <div className="rounded-xl bg-navy/[0.03] p-3">
+                      <p className="font-heading text-xl font-bold text-navy">{tripsToVerify}</p>
+                      <p className="font-body text-xs text-text-grey">Trips to verify</p>
+                    </div>
+                    <div className="rounded-xl bg-navy/[0.03] p-3">
+                      <p className="font-heading text-xl font-bold text-navy">{listingsToReview}</p>
+                      <p className="font-body text-xs text-text-grey">Listings to review</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 font-body text-xs text-text-grey">
+                    Demo figures from this browser: booking value {formatInr(confirmedBookings.reduce((sum, b) => sum + b.amount, 0))}. Real revenue will come from backend payment records.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-4">
+                    {hasPermission(session.roles, "bookings.view") && (
+                      <Link href="/admin/bookings" className="inline-flex items-center gap-1 font-body text-sm font-semibold text-orange hover:underline">
+                        Trips &amp; bookings <ArrowRight size={14} />
+                      </Link>
+                    )}
+                    {hasPermission(session.roles, "services.manage") && (
+                      <Link href="/admin/services" className="inline-flex items-center gap-1 font-body text-sm font-semibold text-orange hover:underline">
+                        Listings to review <ArrowRight size={14} />
+                      </Link>
+                    )}
+                  </div>
+                </>
+              )}
             </Card>
 
             <Card>

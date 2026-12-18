@@ -9,6 +9,8 @@
  * built their route from in the Destinations step.
  */
 
+import { MORE_PLACES, familyRoomPrice, type PlaceImage, type StayKind } from "./more-places";
+
 export type PropertyType = "Resort" | "Heritage Stay" | "Homestay" | "Boutique Hotel" | "Hotel";
 
 export interface RoomType {
@@ -1729,7 +1731,46 @@ export const HOTELS: Hotel[] = [
     amenities: ["Wi-Fi", "Hot Water"], heroImage: IMG.budgetRoom, galleryImages: [],
     reviews: [], freeCancellationAvailable: false, rooms: [standardTwin(1200)],
   },
+  ...moreHotels(),
 ];
+
+// ---------- Six more destinations (lib/more-places.ts) ----------
+function moreHotels(): Hotel[] {
+  const image: Record<PlaceImage, string> = { beach: IMG.beachfront, hill: IMG.hillCottagesPool, forest: IMG.forestVilla, heritage: IMG.heritageFacade, town: IMG.genericHotel, lake: IMG.backwaterHouseboat, pool: IMG.poolDusk2 };
+  const kind: Record<StayKind, PropertyType> = { Resort: "Resort", Hotel: "Hotel", Homestay: "Homestay", Heritage: "Heritage Stay" };
+  return MORE_PLACES.flatMap((place) =>
+    place.stays.map((stay, i): Hotel => {
+      const family = familyRoomPrice(stay);
+      const rooms =
+        stay.kind === "Heritage"
+          ? [heritageTwin(stay.price, stay.view), familySuite(family, stay.view)]
+          : stay.tier === "premium"
+            ? [deluxeDouble(stay.price, stay.view), luxurySuite(family, stay.view)]
+            : stay.tier === "mid"
+              ? [deluxeDouble(stay.price, stay.view), familySuite(family, stay.view)]
+              : [standardTwin(stay.price), familySuite(family, stay.view)];
+      return {
+        id: `${place.id}-hotel-${String(i + 1).padStart(2, "0")}`,
+        destinationId: place.id,
+        name: stay.name,
+        propertyType: kind[stay.kind],
+        locationLabel: `${place.name} · ${stay.area}`,
+        distanceFromCenterKm: stay.km,
+        rating: stay.rating,
+        ratingLabel: stay.rating >= 4.5 ? "Excellent" : stay.rating >= 4 ? "Very Good" : "Good",
+        reviewCount: stay.reviews,
+        ratingBreakdown: { cleanliness: stay.rating, location: Math.min(5, Math.round((stay.rating + 0.1) * 10) / 10), service: Math.max(3, Math.round((stay.rating - 0.1) * 10) / 10) },
+        description: stay.description,
+        amenities: stay.tier === "premium" ? ["Pool", "Wi-Fi", "Restaurant", "AC", "Parking", "Room Service"] : stay.tier === "mid" ? ["Wi-Fi", "Restaurant", "AC", "Parking"] : ["Wi-Fi", "Parking", "Hot Water"],
+        heroImage: image[stay.image],
+        galleryImages: [IMG.roomCozyKing],
+        reviews: [],
+        freeCancellationAvailable: stay.tier !== "budget",
+        rooms,
+      };
+    })
+  );
+}
 
 export function getHotelsForDestination(destinationId: string) {
   return HOTELS.filter((h) => h.destinationId === destinationId);
