@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/mock-trips";
 import { useTripContext } from "@/lib/use-trip-context";
 import { TripRecord, TripVerification, getServicesDraft, getTripRecord, saveTripRecord } from "@/lib/listing-draft";
-import { getInboxRequest, submitInboxRequest, useDemoInbox } from "@/lib/demo-inbox";
+import { useDemoInbox } from "@/lib/demo-inbox";
+import { sendTripInboxRequest } from "@/lib/trip-inbox";
 import { computeTripPricing, createCostSnapshot, createNotification, currentCostSnapshot, supersedeCostSnapshots } from "@/lib/trip-operations";
 
 const AFFECTED_LABEL: Record<NonNullable<TripVerification["affectedSection"]>, string> = {
@@ -97,26 +98,8 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
       : null;
 
   useEffect(() => {
-    if (!record || !waitingSnapshotId) return;
-    const existing = getInboxRequest(`trip:${record.id}`);
-    if (existing && existing.snapshotId === waitingSnapshotId) return;
-    const snapshot = currentCostSnapshot(record.costSnapshots);
-    submitInboxRequest({
-      id: `trip:${record.id}`,
-      kind: "trip",
-      title: trip.tripName || "Untitled trip",
-      subtitle: [record.reference, `${snapshot?.totalTravelerCount ?? trip.passengerCount} travellers`].filter(Boolean).join(" · "),
-      snapshotId: waitingSnapshotId,
-      details: [
-        ["Reference", record.reference ?? "—"],
-        ["Route", trip.routeLabel || "—"],
-        ["Dates", trip.dateRangeLabel || "—"],
-        ["Travellers", String(snapshot?.totalTravelerCount ?? trip.passengerCount)],
-        ["Cost snapshot", snapshot ? `${formatCurrency(snapshot.total)} (version ${snapshot.version})` : "—"],
-      ],
-      documents: [],
-    });
-  }, [record, waitingSnapshotId, trip]);
+    if (record && waitingSnapshotId) sendTripInboxRequest(record);
+  }, [record, waitingSnapshotId]);
 
   const adminDecision = (() => {
     if (!record || !waitingSnapshotId) return null;
