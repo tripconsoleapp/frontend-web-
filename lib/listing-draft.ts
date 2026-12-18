@@ -498,7 +498,7 @@ export type PaymentStatus = "locked" | "unlocked" | "pending" | "partially_paid"
 export type PaymentPlanType = "full" | "advance_balance";
 export type PaymentMethod = "card" | "upi" | "netbanking";
 export type PaymentAttemptStatus = "processing" | "succeeded" | "failed" | "pending";
-export type PaymentAttemptType = "full" | "advance" | "balance";
+export type PaymentAttemptType = "full" | "advance" | "balance" | "split";
 
 /** Fixed the moment the organizer chooses it, against one specific
  *  approved snapshot. A later snapshot (a service changed and was
