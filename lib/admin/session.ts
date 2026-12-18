@@ -3,24 +3,27 @@
 /**
  * Admin Panel — admin session.
  *
- * There is no admin authentication in the backend yet, so the admin panel
- * only runs in demo mode (NEXT_PUBLIC_DEMO_MODE=true). Demo sign-in picks
- * one of the fixed demo admin accounts below, one per role plus one that
- * holds two roles, so every permission combination can be tried.
+ * Two modes, chosen at build time by NEXT_PUBLIC_DEMO_MODE:
+ * - Demo mode: sign-in picks one of the fixed demo admin accounts below, one
+ *   per role plus one that holds two roles, so every permission combination
+ *   can be tried. Everything stays in this browser.
+ * - Backend mode: sign-in with email and password against the backend
+ *   (lib/admin/backend-client.ts). The backend has a single ADMIN role, so a
+ *   backend admin gets every admin-panel permission (Super Admin).
  *
- * TODO(backend): replace with real admin login (email + password + a
- * second factor) against an admin-only auth endpoint, issuing a session
- * that carries the admin's roles. Nothing here should survive that swap
- * except the AdminSession shape.
+ * TODO(backend): a second factor for admin sign-in, and finer admin roles in
+ * the backend so they can map onto the panel's roles.
  */
 
 import { useCallback } from "react";
 import { createBrowserStore, useIsClient } from "./browser-store";
 import { DEMO_MODE } from "@/lib/demo-backend";
 import { appendAuditEntry } from "./audit-log";
+import { adminSignOutFromBackend, adminTokenStore } from "./backend-client";
 import type { AdminRole } from "./roles";
 
-export const ADMIN_PANEL_AVAILABLE = DEMO_MODE;
+/** The admin panel works in both modes; this tells pages which one. */
+export const ADMIN_BACKEND_MODE = !DEMO_MODE;
 
 export interface AdminAccount {
   id: string;
@@ -46,31 +49,43 @@ export const DEMO_ADMIN_ACCOUNTS: AdminAccount[] = [
   },
 ];
 
-const store = createBrowserStore<{ id: string } | null>({ key: "tripconsole:admin-session", storage: "session", fallback: null });
+const demoStore = createBrowserStore<{ id: string } | null>({ key: "tripconsole:admin-session", storage: "session", fallback: null });
 
 /** Re-resolves the stored id against the account list, so a stale stored
  *  copy can never carry roles the account doesn't have. */
-function resolve(stored: { id: string } | null): AdminSession | null {
-  if (!ADMIN_PANEL_AVAILABLE || !stored) return null;
+function resolveDemo(stored: { id: string } | null): AdminSession | null {
+  if (ADMIN_BACKEND_MODE || !stored) return null;
   return DEMO_ADMIN_ACCOUNTS.find((a) => a.id === stored.id) ?? null;
 }
 
+function resolveBackend(stored: ReturnType<typeof adminTokenStore.get>): AdminSession | null {
+  if (!ADMIN_BACKEND_MODE || !stored) return null;
+  return { id: stored.userId, name: stored.email, email: stored.email, roles: ["SUPER_ADMIN"] };
+}
+
 export function signInDemoAdmin(accountId: string): AdminSession | null {
-  if (!ADMIN_PANEL_AVAILABLE) return null;
+  if (ADMIN_BACKEND_MODE) return null;
   const account = DEMO_ADMIN_ACCOUNTS.find((a) => a.id === accountId);
   if (!account) return null;
-  store.set({ id: account.id });
+  demoStore.set({ id: account.id });
   appendAuditEntry({ actorId: account.id, actorName: account.name, actorRoles: account.roles, action: "auth.sign_in" });
   return account;
 }
 
 export function signOutAdmin(session: AdminSession) {
+  if (ADMIN_BACKEND_MODE) {
+    // The backend records the sign-out in its own audit log.
+    void adminSignOutFromBackend();
+    return;
+  }
   appendAuditEntry({ actorId: session.id, actorName: session.name, actorRoles: session.roles, action: "auth.sign_out" });
-  store.set(null);
+  demoStore.set(null);
 }
 
 export function useAdminSession() {
-  const session = resolve(store.useValue());
+  const demo = resolveDemo(demoStore.useValue());
+  const backend = resolveBackend(adminTokenStore.useValue());
+  const session = ADMIN_BACKEND_MODE ? backend : demo;
   const loaded = useIsClient();
   const signOut = useCallback(() => {
     if (session) signOutAdmin(session);

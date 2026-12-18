@@ -11,14 +11,16 @@
  * demo in the UI. Decisions persist in localStorage for this browser and
  * every decision writes an audit-log entry with the admin's reason.
  *
- * TODO(backend): load applications from the Operator and Coordinator
- * onboarding records, and send decisions to an admin endpoint that
- * updates the applicant's verification level and writes the audit entry
- * in the same transaction.
+ * Backend mode (demo mode off): Operator applications come from
+ * GET /operators/verification/pending and each decision is sent as
+ * document reviews (PATCH /operators/verification/documents/:id/review).
+ * The backend recalculates the operator's verification status and writes
+ * the audit entry. Coordinator verification is not in the backend yet.
  */
 
 import { createBrowserStore, useIsClient } from "./browser-store";
 import { appendAuditEntry } from "./audit-log";
+import { adminFetch } from "./backend-client";
 import type { AdminSession } from "./session";
 
 export type ApplicantType = "OPERATOR" | "COORDINATOR";
@@ -47,6 +49,10 @@ export interface SubmittedDocument {
   name: string;
   /** The admin ticks each document as checked before approving. */
   required: boolean;
+  /** Backend mode only: the OperatorDocument id and its review state.
+   *  "missing" is a required document the operator hasn't uploaded. */
+  id?: string;
+  state?: "pending" | "verified" | "rejected" | "missing";
 }
 
 export interface VerificationDecision {
@@ -183,4 +189,110 @@ export function useVerificationQueue() {
   const apps = store.useValue();
   const loaded = useIsClient();
   return { apps, loaded };
+}
+
+// ─── Backend mode ────────────────────────────────────────────────────────
+
+type BackendDocumentStatus = "PENDING" | "VERIFIED" | "REJECTED";
+
+interface BackendPendingOperator {
+  id: string;
+  businessName: string;
+  city: string;
+  district: string;
+  verificationStatus: "PENDING" | "VERIFIED" | "TRUSTED" | "SUSPENDED";
+  createdAt: string;
+  user: { email: string | null; phone: string | null } | null;
+  documents: { id: string; documentType: string; status: BackendDocumentStatus; createdAt: string }[];
+}
+
+export const BACKEND_DOCUMENT_LABEL: Record<string, string> = {
+  BUSINESS_REGISTRATION: "Business registration certificate",
+  GST_CERTIFICATE: "GST certificate",
+  BANK_DETAILS: "Bank account details",
+  ADDRESS_PROOF: "Address proof",
+  PAN_CARD: "PAN card",
+};
+
+/** The backend marks an operator VERIFIED once these are approved
+ *  (operator-verification.service.ts#recalculateVerificationStatus). */
+const BACKEND_REQUIRED_DOCUMENTS = ["BUSINESS_REGISTRATION", "BANK_DETAILS"];
+
+const DOC_STATE: Record<BackendDocumentStatus, NonNullable<SubmittedDocument["state"]>> = {
+  PENDING: "pending",
+  VERIFIED: "verified",
+  REJECTED: "rejected",
+};
+
+function toApplication(op: BackendPendingOperator): VerificationApplication {
+  const uploaded: SubmittedDocument[] = op.documents.map((d) => ({
+    id: d.id,
+    name: BACKEND_DOCUMENT_LABEL[d.documentType] ?? d.documentType,
+    required: BACKEND_REQUIRED_DOCUMENTS.includes(d.documentType),
+    state: DOC_STATE[d.status],
+  }));
+  const missing: SubmittedDocument[] = BACKEND_REQUIRED_DOCUMENTS.filter((t) => !op.documents.some((d) => d.documentType === t)).map((t) => ({
+    name: BACKEND_DOCUMENT_LABEL[t] ?? t,
+    required: true,
+    state: "missing",
+  }));
+
+  const anyPending = uploaded.some((d) => d.state === "pending");
+  const allRejected = uploaded.length > 0 && uploaded.every((d) => d.state === "rejected");
+  let status: ApplicationStatus;
+  if (op.verificationStatus === "VERIFIED" || op.verificationStatus === "TRUSTED") status = "approved";
+  else if (anyPending) status = uploaded.some((d) => d.state === "rejected") ? "info_requested" : "pending";
+  else if (allRejected) status = "rejected";
+  // Nothing left to review, but some documents were rejected or required
+  // ones are missing: waiting for the operator to upload them.
+  else status = "info_requested";
+
+  return {
+    id: op.id,
+    applicantType: "OPERATOR",
+    name: op.businessName,
+    contactPerson: "—",
+    phone: op.user?.phone ?? "—",
+    email: op.user?.email ?? "—",
+    city: op.district && op.district !== op.city ? `${op.city}, ${op.district}` : op.city,
+    categories: [],
+    submittedAt: op.createdAt,
+    documents: [...uploaded, ...missing],
+    status,
+    decisions: [],
+  };
+}
+
+export async function loadBackendApplications(): Promise<VerificationApplication[]> {
+  const operators = await adminFetch<BackendPendingOperator[]>("/operators/verification/pending");
+  return operators.map(toApplication);
+}
+
+/**
+ * Sends a decision to the backend as document reviews:
+ * - approve: every pending document is approved (required ones must be ticked);
+ * - reject: every pending document is rejected with the reason;
+ * - request info: documents the admin did NOT tick are rejected with the
+ *   reason, so the operator re-uploads just those; ticked ones are approved.
+ */
+export async function decideBackendApplication(app: VerificationApplication, status: VerificationDecision["status"], reason: string, checkedDocuments: string[]) {
+  if (!reason.trim()) throw new Error("A reason is required.");
+  const pending = app.documents.filter((d) => d.state === "pending" && d.id);
+  if (pending.length === 0) throw new Error("There are no documents waiting for review.");
+
+  if (status === "approved") {
+    const missing = app.documents.filter((d) => d.required && (d.state === "missing" || (d.state === "pending" && !checkedDocuments.includes(d.name))));
+    if (missing.length > 0) throw new Error(`Every required document must be uploaded and checked first: ${missing.map((d) => d.name).join(", ")}.`);
+  }
+  if (status === "info_requested" && pending.every((d) => checkedDocuments.includes(d.name))) {
+    throw new Error("Untick the documents the operator needs to upload again.");
+  }
+
+  for (const doc of pending) {
+    const approve = status === "approved" || (status === "info_requested" && checkedDocuments.includes(doc.name));
+    await adminFetch(`/operators/verification/documents/${doc.id}/review`, {
+      method: "PATCH",
+      body: approve ? { action: "APPROVE" } : { action: "REJECT", rejectionNote: reason.trim() },
+    });
+  }
 }
