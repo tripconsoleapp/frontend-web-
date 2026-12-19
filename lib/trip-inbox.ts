@@ -4,6 +4,7 @@ import { getInboxRequest, submitInboxRequest } from "./demo-inbox";
 import { TripRecord, getBasicsSummary, getDestinationsSummary } from "./listing-draft";
 import { formatCurrency, formatDateRange } from "./mock-trips";
 import { currentCostSnapshot } from "./trip-operations";
+import { getSelectedTripTheme } from "./trip-theme-store";
 
 /** Sends a trip's current cost snapshot to the Admin Panel (demo inbox)
  *  while it waits for verification. Does nothing if the trip isn't waiting,
@@ -17,6 +18,7 @@ export function sendTripInboxRequest(record: TripRecord) {
 
   const basics = getBasicsSummary();
   const destinations = getDestinationsSummary();
+  const theme = getSelectedTripTheme();
   const travellers = snapshot.totalTravelerCount ?? basics?.participantCount ?? 0;
   const dates = basics?.startDate && basics?.endDate ? formatDateRange(basics.startDate, basics.endDate) : "";
 
@@ -29,6 +31,7 @@ export function sendTripInboxRequest(record: TripRecord) {
     details: [
       ["Reference", record.reference ?? "—"],
       ["Route", destinations?.routeLabel || "—"],
+      ...(theme ? [["Theme", theme.label] as [string, string]] : []),
       ["Dates", dates || "—"],
       ["Travellers", String(travellers)],
       ["Cost snapshot", `${formatCurrency(snapshot.total)} (version ${snapshot.version})`],

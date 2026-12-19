@@ -781,6 +781,8 @@ export function resetTripDraft() {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);
+    // The trip theme (lib/trip-theme-store.ts) belongs to this draft too.
+    window.sessionStorage.removeItem("tripconsole:trip-theme");
   } catch {
     // sessionStorage unavailable — nothing to clear, the in-memory state
     // for this session was never going to survive anyway.
