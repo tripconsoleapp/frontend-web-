@@ -16,6 +16,9 @@ import {
   getHiddenGemsForDestination,
 } from "@/lib/mock-activity-catalog";
 import { fitsGroup } from "@/lib/activity-plan";
+import { useSelectedTripTheme } from "@/lib/trip-theme-store";
+import { activityThemeMatch, themeFirst } from "@/lib/theme-services";
+import { ThemeFitBadge, ThemeServicesBanner } from "@/components/trips/theme-services-banner";
 import { ActivityContextHeader } from "./activity-context-header";
 import { ActivityMap } from "./activity-map";
 
@@ -42,6 +45,9 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
   const [minRating, setMinRating] = useState<0 | 4 | 4.5>(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const tripTheme = useSelectedTripTheme();
+  const [themePicksFirst, setThemePicksFirst] = useState(true);
+  const [themeOnly, setThemeOnly] = useState(false);
 
   const allActivities = useMemo(() => getActivitiesForDestination(destinationId), [destinationId]);
   const categories = useMemo(() => getActivityCategories(destinationId), [destinationId]);
@@ -60,8 +66,14 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
       if (sortBy === "duration") return a.durationHours - b.durationHours;
       return Number(fitsGroup(b.capacity, trip.passengerCount)) - Number(fitsGroup(a.capacity, trip.passengerCount)) || b.rating - a.rating;
     });
+    if (tripTheme) {
+      const match = (a: Activity) => activityThemeMatch(a, tripTheme.id);
+      if (themeOnly && allActivities.some((a) => match(a).score > 0)) list = list.filter((a) => match(a).score > 0);
+      else if (themePicksFirst) list = themeFirst(list, match);
+    }
     return list;
-  }, [allActivities, search, category, minRating, sortBy, trip.passengerCount]);
+  }, [allActivities, search, category, minRating, sortBy, trip.passengerCount, tripTheme, themePicksFirst, themeOnly]);
+  const themeMatchCount = tripTheme ? allActivities.filter((a) => activityThemeMatch(a, tripTheme.id).score > 0).length : 0;
 
   const hasActiveFilters = category !== "all" || minRating > 0;
 
@@ -169,6 +181,19 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
             )}
           </AnimatePresence>
 
+          {tripTheme && (
+            <ThemeServicesBanner
+              theme={tripTheme}
+              matchCount={themeMatchCount}
+              total={allActivities.length}
+              noun="activities"
+              picksFirst={themePicksFirst}
+              onPicksFirst={setThemePicksFirst}
+              onlyTheme={themeOnly}
+              onOnlyTheme={setThemeOnly}
+            />
+          )}
+
           <p className="font-body text-sm text-text-grey">
             {filtered.length} {filtered.length === 1 ? "activity" : "activities"} available
           </p>
@@ -191,7 +216,7 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
 
           <AnimatePresence mode="popLayout">
             <motion.div
-              key={`${sortBy}-${search}-${category}-${minRating}`}
+              key={`${sortBy}-${search}-${category}-${minRating}-${themePicksFirst}-${themeOnly}`}
               variants={container}
               initial="hidden"
               animate="show"
@@ -231,6 +256,7 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
                           <span className="text-text-grey">({a.reviewCount})</span>
                         </span>
                       </div>
+                      {tripTheme && <ThemeFitBadge theme={tripTheme} match={activityThemeMatch(a, tripTheme.id)} />}
                       <p className="font-body text-xs text-text-grey">
                         {a.category} &middot; {a.durationHours} {a.durationHours === 1 ? "hour" : "hours"}
                       </p>

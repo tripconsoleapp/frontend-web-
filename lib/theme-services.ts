@@ -1,3 +1,4 @@
+import type { Activity } from "./mock-activity-catalog";
 import type { Hotel } from "./mock-hotel-catalog";
 import type { Restaurant } from "./mock-restaurant-catalog";
 import type { TripThemeId } from "./trip-themes";
@@ -41,6 +42,18 @@ const RESTAURANT_CUES: Record<TripThemeId, Cue[]> = {
   food: [cue("malabar", "Malabar"), cue("seafood", "Seafood"), cue("biryani", "Biryani"), cue("sadya", "Sadya"), cue("street food", "Street food"), cue("toddy", "Toddy shop"), cue("traditional", "Traditional"), cue("karimeen", "Karimeen")],
 };
 
+const ACTIVITY_CUES: Record<TripThemeId, Cue[]> = {
+  ayurveda: [cue("ayurved", "Ayurveda"), cue("\\byoga\\b", "Yoga"), cue("wellness", "Wellness"), cue("meditat", "Meditation"), cue("massage|abhyanga|panchakarma", "Massage"), cue("\\bspa\\b", "Spa"), cue("herb|spice garden", "Herbal garden")],
+  wildlife: [cue("wildlife", "Wildlife"), cue("safari", "Safari"), cue("jungle", "Jungle"), cue("elephant", "Elephants"), cue("bird", "Birdwatching"), cue("tiger|sanctuary|national park|reserve", "Sanctuary"), cue("forest", "Forest")],
+  backwaters: [cue("backwater", "Backwaters"), cue("houseboat", "Houseboat"), cue("shikara|canoe|kayak|country boat|boat", "Boat ride"), cue("\\blake", "Lake"), cue("canal", "Canals"), cue("village", "Village life")],
+  beaches: [cue("beach", "Beach"), cue("surf", "Surfing"), cue("snorkel|scuba|dive", "Snorkelling"), cue("\\bcliff", "Cliff"), cue("sunset|sunrise", "Sunset"), cue("lighthouse", "Lighthouse"), cue("parasail|jet ?ski", "Water sports")],
+  hills: [cue("\\btea\\b", "Tea estate"), cue("plantation|spice", "Plantation"), cue("\\bhills?\\b|hilltop|peak", "Hills"), cue("viewpoint|valley", "Viewpoint"), cue("\\bmist|sunrise", "Sunrise"), cue("\\btrek", "Trek")],
+  adventure: [cue("\\btrek", "Trek"), cue("rafting", "Rafting"), cue("zip ?line", "Zipline"), cue("\\bcamp", "Camping"), cue("climb|rappel", "Climbing"), cue("kayak", "Kayaking"), cue("paraglid|jeep|off-?road", "Adrenaline"), cue("hike", "Hike")],
+  heritage: [cue("heritage", "Heritage"), cue("\\bfort\\b", "Fort"), cue("palace", "Palace"), cue("museum", "Museum"), cue("kathakali|theyyam|kalaripayattu|mohiniyattam", "Kerala arts"), cue("synagogue|colonial|dutch|portuguese", "Colonial history"), cue("\\bwalk", "Heritage walk")],
+  pilgrimage: [cue("temple", "Temple"), cue("church|basilica", "Church"), cue("mosque|masjid", "Mosque"), cue("pilgrim", "Pilgrimage"), cue("shrine", "Shrine"), cue("darshan|pooja|puja", "Darshan")],
+  food: [cue("cooking", "Cooking class"), cue("food", "Food tour"), cue("spice", "Spices"), cue("toddy", "Toddy shop"), cue("market", "Market"), cue("tasting|sadya|seafood|biryani|halwa", "Tasting"), cue("sweet|payasam|dessert", "Local sweets"), cue("tea\\b.*(tasting|factory)", "Tea tasting")],
+};
+
 export interface ThemeMatch {
   score: number;
   /** What matched, e.g. ["Ayurveda", "Spa"], strongest first. */
@@ -61,6 +74,11 @@ export function restaurantThemeMatch(restaurant: Restaurant, themeId: TripThemeI
   const dishes = restaurant.menu.flatMap((c) => c.items.map((i) => i.name));
   const text = [restaurant.name, restaurant.cuisine, restaurant.description, restaurant.locationLabel, restaurant.dietType === "veg" ? "pure veg" : "", ...restaurant.amenities, ...dishes].join(" · ");
   return matchText(text, RESTAURANT_CUES[themeId]);
+}
+
+export function activityThemeMatch(activity: Activity, themeId: TripThemeId): ThemeMatch {
+  const text = [activity.name, activity.category, activity.location, activity.description, ...activity.highlights, ...activity.included].join(" · ");
+  return matchText(text, ACTIVITY_CUES[themeId]);
 }
 
 /** Puts theme matches first (stronger first), keeping the given order
