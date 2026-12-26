@@ -63,7 +63,7 @@ export function ThemeStart({ themeId }: { themeId?: TripThemeId }) {
         <h1 className="mt-2 font-heading text-3xl font-bold text-navy">
           <span aria-hidden>{theme.emoji}</span> {theme.label}
         </h1>
-        <p className="mt-2 max-w-2xl font-body text-base text-text-grey">{theme.tagline} Choose the places you want to visit.</p>
+        <p className="mt-2 max-w-2xl font-body text-base text-text-grey">{theme.tagline}. Choose the places you want to visit.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
