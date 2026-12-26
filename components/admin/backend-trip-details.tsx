@@ -123,7 +123,7 @@ export function BackendTripDetails({ tripId }: { tripId: string }) {
               <Line
                 key={s.id}
                 left={`${s.quantity ?? 1} × ${str(m.name) || "Vehicle"}${m.ac ? " (AC)" : ""}`}
-                sub={[str(m.provider), m.capacity ? `${num(m.capacity)} seats` : "", str(m.source) === "ksrtc" ? "KSRTC" : ""].filter(Boolean).join(" · ")}
+                sub={[str(m.provider), m.capacity ? `${num(m.capacity)} seats` : "", str(m.source) === "ksrtc" ? "KSRTC" : "", m.routeKm ? `${num(m.routeKm)} km round trip` : ""].filter(Boolean).join(" · ")}
                 right={inr(serviceTotal(s))}
               />
             );

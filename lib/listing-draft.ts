@@ -24,6 +24,10 @@ export interface VehicleSelectionItem {
   capacity: number;
   provider: string;
   price: number;
+  /** The round-trip road km `price` was worked out for, when it is the
+   *  backend fare (lib/backend-vehicle-fares.ts); the backend prices the
+   *  vehicle from it. */
+  routeKm?: number;
   source: "private" | "ksrtc";
   ac: boolean;
   rating: number;
