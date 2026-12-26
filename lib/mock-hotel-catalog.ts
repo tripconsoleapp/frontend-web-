@@ -10,6 +10,7 @@
  */
 
 import { MORE_PLACES, familyRoomPrice, type PlaceImage, type StayKind } from "./more-places";
+import { findBackendListing } from "./backend-listing-cache";
 
 export type PropertyType = "Resort" | "Heritage Stay" | "Homestay" | "Boutique Hotel" | "Hotel";
 
@@ -1779,8 +1780,9 @@ export function getHotelsForDestination(destinationId: string) {
   return HOTELS.filter((h) => h.destinationId === destinationId);
 }
 
+/** A sample listing, or one the planner loaded from the backend this session. */
 export function getHotel(id: string) {
-  return HOTELS.find((h) => h.id === id);
+  return HOTELS.find((h) => h.id === id) ?? findBackendListing("hotel", id);
 }
 
 export function getRoomType(hotel: Hotel, roomId: string) {

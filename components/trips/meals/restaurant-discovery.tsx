@@ -15,6 +15,8 @@ import { SkipMealDialog } from "./skip-meal-dialog";
 import { useSelectedTripTheme } from "@/lib/trip-theme-store";
 import { restaurantThemeMatch, themeFirst } from "@/lib/theme-services";
 import { ThemeFitBadge, ThemeServicesBanner } from "@/components/trips/theme-services-banner";
+import { ListingSourceNote } from "@/components/trips/listing-source-note";
+import { usePlannerListings } from "@/lib/backend-catalog";
 
 type SortKey = "best" | "rating" | "price-low" | "distance";
 
@@ -54,9 +56,11 @@ export function RestaurantDiscovery({ mealKey: key, template }: { mealKey: strin
   const [themePicksFirst, setThemePicksFirst] = useState(true);
   const [themeOnly, setThemeOnly] = useState(false);
 
+  const sampleRestaurants = useMemo(() => getRestaurantsForDestination(destinationId), [destinationId]);
+  const { items: placeRestaurants, source: listingSource } = usePlannerListings("restaurant", destinationId, sampleRestaurants);
   const allRestaurants = useMemo(
-    () => getRestaurantsForDestination(destinationId, mealType),
-    [destinationId, mealType]
+    () => placeRestaurants.filter((r) => !mealType || r.mealTypes.includes(mealType)),
+    [placeRestaurants, mealType]
   );
 
   const cuisineOptions = useMemo(() => Array.from(new Set(allRestaurants.map((r) => r.cuisine))), [allRestaurants]);
@@ -230,6 +234,8 @@ export function RestaurantDiscovery({ mealKey: key, template }: { mealKey: strin
           onOnlyTheme={setThemeOnly}
         />
       )}
+
+      <ListingSourceNote source={listingSource} count={allRestaurants.length} noun="restaurants" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-body text-sm text-text-grey">

@@ -12,13 +12,14 @@ import {
   Activity,
   ActivityCategory,
   getActivitiesForDestination,
-  getActivityCategories,
   getHiddenGemsForDestination,
 } from "@/lib/mock-activity-catalog";
 import { fitsGroup } from "@/lib/activity-plan";
 import { useSelectedTripTheme } from "@/lib/trip-theme-store";
 import { activityThemeMatch, themeFirst } from "@/lib/theme-services";
 import { ThemeFitBadge, ThemeServicesBanner } from "@/components/trips/theme-services-banner";
+import { ListingSourceNote } from "@/components/trips/listing-source-note";
+import { usePlannerListings } from "@/lib/backend-catalog";
 import { ActivityContextHeader } from "./activity-context-header";
 import { ActivityMap } from "./activity-map";
 
@@ -49,8 +50,9 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
   const [themePicksFirst, setThemePicksFirst] = useState(true);
   const [themeOnly, setThemeOnly] = useState(false);
 
-  const allActivities = useMemo(() => getActivitiesForDestination(destinationId), [destinationId]);
-  const categories = useMemo(() => getActivityCategories(destinationId), [destinationId]);
+  const sampleActivities = useMemo(() => getActivitiesForDestination(destinationId), [destinationId]);
+  const { items: allActivities, source: listingSource } = usePlannerListings("activity", destinationId, sampleActivities);
+  const categories = useMemo(() => Array.from(new Set(allActivities.map((a) => a.category))), [allActivities]);
   const hiddenGems = useMemo(() => getHiddenGemsForDestination(destinationId), [destinationId]);
 
   const filtered = useMemo(() => {
@@ -193,6 +195,8 @@ export function ActivityDiscovery({ destinationId, template }: { destinationId: 
               onOnlyTheme={setThemeOnly}
             />
           )}
+
+          <ListingSourceNote source={listingSource} count={allActivities.length} noun="activities" />
 
           <p className="font-body text-sm text-text-grey">
             {filtered.length} {filtered.length === 1 ? "activity" : "activities"} available

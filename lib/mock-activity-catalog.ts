@@ -13,6 +13,7 @@
  */
 
 import { MORE_PLACES, type PlaceImage } from "./more-places";
+import { findBackendListing } from "./backend-listing-cache";
 
 export type ActivityCategory =
   | "Adventure"
@@ -3251,8 +3252,9 @@ export function getActivitiesForDestination(destinationId: string) {
   return ACTIVITIES.filter((a) => a.destinationId === destinationId);
 }
 
+/** A sample listing, or one the planner loaded from the backend this session. */
 export function getActivity(id: string) {
-  return ACTIVITIES.find((a) => a.id === id);
+  return ACTIVITIES.find((a) => a.id === id) ?? findBackendListing("activity", id);
 }
 
 export function getHiddenGemsForDestination(destinationId: string) {

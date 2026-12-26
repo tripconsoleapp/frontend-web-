@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { BackendListingsBoard } from "@/components/admin/backend-listings-board";
 import { DemoOnlyNotice, InboxRequestBoard, ReasonField } from "@/components/admin/inbox-requests";
 import { Button } from "@/components/ui/button";
 import { appendAuditEntry } from "@/lib/admin/audit-log";
@@ -62,7 +63,10 @@ export default function AdminServicesPage() {
     <AdminShell title="Services" permission="services.manage">
       {(session) =>
         ADMIN_BACKEND_MODE ? (
-          <DemoOnlyNotice what="Listing review" />
+          <div className="flex flex-col gap-6 pb-10">
+            <BackendListingsBoard />
+            <DemoOnlyNotice what="Reviewing new listings" />
+          </div>
         ) : (
           <div className="flex flex-col gap-4 pb-10">
             <p className="font-body text-sm text-text-grey">Listings operators submitted for review. Approve or reject each one; the operator sees the result on My Listings.</p>
