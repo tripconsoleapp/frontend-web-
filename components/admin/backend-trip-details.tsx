@@ -194,7 +194,9 @@ export function BackendTripDetails({ tripId }: { tripId: string }) {
                 Day {i + 1} · {day(str(d.date))}
               </p>
               <ul className="mt-1 flex flex-col gap-1">
-                {list(d.blocks).map((b, j) => (
+                {list(d.blocks)
+                  .sort((x, y) => str(x.startTime).localeCompare(str(y.startTime)))
+                  .map((b, j) => (
                   <li key={j} className="flex gap-3 font-body text-sm text-navy">
                     <span className="w-24 shrink-0 text-text-grey">
                       {str(b.startTime)}
