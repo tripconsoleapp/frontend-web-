@@ -14,9 +14,10 @@ export default async function TripBasicsPage({
     reset?: string;
     tripId?: string;
     theme?: string;
+    places?: string;
   }>;
 }) {
-  const { template: templateId, participants, mode, entry, reset, tripId, theme } = await searchParams;
+  const { template: templateId, participants, mode, entry, reset, tripId, theme, places } = await searchParams;
   const template = templateId ? getTemplateById(templateId) : undefined;
 
   return (
@@ -29,6 +30,7 @@ export default async function TripBasicsPage({
         resetDraft={reset === "1"}
         tripId={tripId}
         initialTheme={reset === "1" ? getTripTheme(theme)?.id : undefined}
+        initialPlaceIds={reset === "1" ? places?.split(",").filter(Boolean) : undefined}
       />
     </AppShell>
   );

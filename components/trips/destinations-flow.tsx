@@ -25,7 +25,8 @@ import { RouteMap } from "@/components/trips/route-map";
 import { AddDestinationDrawer } from "@/components/trips/add-destination-drawer";
 import { DiscoveryEngine } from "@/components/trips/discovery/discovery-engine";
 import { ThemePlanner } from "@/components/trips/discovery/theme-planner";
-import { clearThemeAutoPlan, hasThemeAutoPlan, useSelectedTripTheme } from "@/lib/trip-theme-store";
+import { clearThemeAutoPlan, hasThemeAutoPlan, takeThemePicks, useSelectedTripTheme } from "@/lib/trip-theme-store";
+import { inRouteOrder, suggestionToStop } from "@/lib/theme-route";
 import {
   DestinationStop,
   DestinationStopCard,
@@ -187,8 +188,8 @@ export function DestinationsFlow({
   const [themeOpen, setThemeOpen] = useState(false);
   const tripTheme = useSelectedTripTheme();
 
-  // A trip started from a theme on /trips/new lands here with the theme's
-  // places ready to add.
+  // A trip started from a theme without choosing places lands here with the
+  // theme planner open. Chosen places are added by addThemePicks below.
   useEffect(() => {
     if (!hasThemeAutoPlan()) return;
     const t = setTimeout(() => {
@@ -222,6 +223,27 @@ export function DestinationsFlow({
   // in, so a slow, stale response can never land after (and overwrite) a
   // more recent selection — see handleMapTapToSetStart.
   const startPickRequestRef = useRef<AbortController | null>(null);
+
+  /** Puts the places chosen on /trips/new/theme on the route, nearest next
+   *  first, saving each to the backend trip when there is one. */
+  async function addThemePicks(tripId: string | null) {
+    const failed: string[] = [];
+    for (const pick of inRouteOrder(takeThemePicks(), startLocation)) {
+      let stop = suggestionToStop(pick);
+      stop = { ...stop, id: resolveCanonicalDestinationId(stop) };
+      if (tripId) {
+        try {
+          // One at a time, so the backend keeps this order.
+          stop.backendId = (await createDestination(tripId, stop, authedFetch)).id;
+        } catch {
+          failed.push(stop.name);
+          continue;
+        }
+      }
+      setDestinations((current) => (current.some((d) => d.id === stop.id) ? current : [...current, stop]));
+    }
+    if (failed.length > 0) setSyncError(`Couldn't add ${failed.join(", ")}. Please add them again from your theme's places.`);
+  }
 
   // Backend is the authoritative source once a trip has been created — on
   // mount, recover whatever was already persisted (e.g. after a refresh) and
@@ -316,7 +338,10 @@ export function DestinationsFlow({
   useEffect(() => {
     const tripId = getBackendTripId();
     setBackendTripId(tripId);
-    if (!tripId) return;
+    if (!tripId) {
+      addThemePicks(null);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
@@ -324,6 +349,8 @@ export function DestinationsFlow({
         if (!cancelled && rows.length > 0) {
           setDestinations(rows.map(backendDestinationToStop));
         }
+        // After the saved list has loaded, so it can't overwrite these.
+        if (!cancelled) await addThemePicks(tripId);
       } catch {
         // A failed background hydration isn't shown as a user-facing error —
         // the organizer just continues with an empty/local list and any

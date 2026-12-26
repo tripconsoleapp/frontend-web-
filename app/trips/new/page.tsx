@@ -1,13 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { ArrowRight, CarFront, Hotel, MapPin, Sparkles, Ticket, Utensils } from "lucide-react";
+import { CarFront, Hotel, MapPin, Ticket, Utensils } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PrimaryStartOption } from "@/components/trips/primary-start-option";
 import { SecondaryStartOption } from "@/components/trips/secondary-start-option";
-import { TRIP_THEMES } from "@/lib/trip-themes";
 
 const SECONDARY_OPTIONS = [
   {
@@ -111,7 +109,7 @@ export default function NewTripPage() {
                 title="Plan by Theme"
                 description="Ayurveda, wildlife, backwaters, beaches and more: we suggest the places."
                 ctaLabel="Pick a Theme"
-                href="#plan-by-theme"
+                href="/trips/new/theme"
                 badge="New"
                 visual={
                   <div className="flex h-full w-full items-center justify-center bg-orange/15 text-2xl">
@@ -164,42 +162,6 @@ export default function NewTripPage() {
             </motion.div>
           </div>
         </motion.div>
-
-        <motion.section
-          id="plan-by-theme"
-          variants={item}
-          initial="hidden"
-          animate="show"
-          className="relative mt-12 scroll-mt-8 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-navy/10 sm:p-8"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="max-w-xl">
-              <p className="flex items-center gap-1.5 font-body text-sm font-semibold uppercase tracking-wide text-orange">
-                <Sparkles size={14} /> Plan by Theme
-              </p>
-              <h2 className="mt-1 font-heading text-2xl font-bold text-navy">What kind of trip does your group want?</h2>
-              <p className="mt-1 font-body text-sm text-text-grey">
-                Pick a theme and we suggest the places that fit. Hotels, restaurants and activities that match the theme show first.
-              </p>
-            </div>
-          </div>
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {TRIP_THEMES.map((theme) => (
-              <Link
-                key={theme.id}
-                href={`/trips/create/loading?reset=1&theme=${theme.id}`}
-                className="group flex items-start gap-3 rounded-2xl border border-navy/10 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-orange/50 hover:bg-orange/5 hover:shadow-md"
-              >
-                <span aria-hidden className="text-2xl leading-none">{theme.emoji}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-base font-semibold text-navy">{theme.label}</span>
-                  <span className="mt-0.5 block line-clamp-2 font-body text-xs text-text-grey">{theme.tagline}</span>
-                </span>
-                <ArrowRight size={16} className="mt-1 shrink-0 text-navy transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
-            ))}
-          </div>
-        </motion.section>
       </div>
     </AppShell>
   );
