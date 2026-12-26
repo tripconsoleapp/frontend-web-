@@ -12,7 +12,7 @@ import { TripRecord, TripVerification, getBackendTripId, getServicesDraft, getTr
 import { useDemoInbox } from "@/lib/demo-inbox";
 import { DEMO_MODE } from "@/lib/demo-backend";
 import { useAuth } from "@/lib/auth-context";
-import { backendTripDecision, fetchTrip } from "@/lib/trip-api";
+import { backendTripDecision, fetchTrip, submitTrip } from "@/lib/trip-api";
 import { sendTripInboxRequest } from "@/lib/trip-inbox";
 import { computeTripPricing, createCostSnapshot, createNotification, currentCostSnapshot, supersedeCostSnapshots } from "@/lib/trip-operations";
 
@@ -75,6 +75,7 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
   const trip = useTripContext();
   const [record, setRecord] = useState<TripRecord | null>(null);
   const startedReview = useRef(false);
+  const [resubmitError, setResubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     setRecord(getTripRecord());
@@ -181,8 +182,24 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
     setRecord(next);
   }
 
-  function resubmit() {
+  async function resubmit() {
     if (!record) return;
+    if (useBackend) {
+      // The admin's "send back" put the backend trip in DRAFT: submit it
+      // again there, or the next status check reads the old decision.
+      const backendTripId = getBackendTripId();
+      if (!backendTripId) {
+        setResubmitError("This trip isn't saved to the server — go back to Trip Basics and try again.");
+        return;
+      }
+      try {
+        setResubmitError(null);
+        await submitTrip(backendTripId, authedFetch);
+      } catch (e) {
+        setResubmitError(e instanceof Error ? e.message : "Couldn't resubmit the trip.");
+        return;
+      }
+    }
     const services = getServicesDraft();
     const pricing = computeTripPricing(services, { passengerCount: trip.passengerCount, participantBreakdown: trip.participantBreakdown });
     const latest = currentCostSnapshot(record.costSnapshots);
@@ -247,6 +264,7 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
           <button type="button" onClick={resubmit} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-navy px-6 py-3 font-body text-sm font-semibold text-white transition-colors hover:bg-navy/90">
             Resubmit for Review
           </button>
+          {resubmitError && <p className="font-body text-sm text-red-700">{resubmitError}</p>}
         </>
       )}
 
