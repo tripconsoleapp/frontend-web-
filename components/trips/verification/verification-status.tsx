@@ -8,8 +8,11 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Clock, ShieldCheck } from "lucide
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/mock-trips";
 import { useTripContext } from "@/lib/use-trip-context";
-import { TripRecord, TripVerification, getServicesDraft, getTripRecord, saveTripRecord } from "@/lib/listing-draft";
+import { TripRecord, TripVerification, getBackendTripId, getServicesDraft, getTripRecord, saveTripRecord } from "@/lib/listing-draft";
 import { useDemoInbox } from "@/lib/demo-inbox";
+import { DEMO_MODE } from "@/lib/demo-backend";
+import { useAuth } from "@/lib/auth-context";
+import { backendTripDecision, fetchTrip } from "@/lib/trip-api";
 import { sendTripInboxRequest } from "@/lib/trip-inbox";
 import { computeTripPricing, createCostSnapshot, createNotification, currentCostSnapshot, supersedeCostSnapshots } from "@/lib/trip-operations";
 
@@ -107,6 +110,42 @@ export function VerificationStatus({ tripId }: { tripId: string }) {
     if (!request || request.snapshotId !== waitingSnapshotId || request.status === "pending") return null;
     return request.history[request.history.length - 1] ?? null;
   })();
+
+  // Backend mode: the trip was submitted to the backend (PATCH
+  // /trips/:id/status), and the Admin Panel decides it there. While it
+  // waits, check its status every few seconds.
+  const { status: authStatus, isDemoSession, authedFetch } = useAuth();
+  const useBackend = !DEMO_MODE && authStatus === "authenticated" && !isDemoSession;
+  useEffect(() => {
+    if (!useBackend || !waitingSnapshotId) return;
+    const backendTripId = getBackendTripId();
+    if (!backendTripId) return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const decision = backendTripDecision(await fetchTrip(backendTripId, authedFetch));
+        if (cancelled || !decision) return;
+        const next =
+          decision.outcome === "approved"
+            ? applyVerificationDecision(tripId, "approved", null, null)
+            : applyVerificationDecision(
+                tripId,
+                "needs_changes",
+                decision.outcome === "rejected" ? `Rejected: ${decision.note}` : decision.note,
+                null
+              );
+        if (next) setRecord(next);
+      } catch {
+        // Offline or signed out: try again on the next tick.
+      }
+    };
+    void check();
+    const timer = setInterval(check, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [useBackend, waitingSnapshotId, tripId, authedFetch]);
 
   useEffect(() => {
     if (!adminDecision) return;

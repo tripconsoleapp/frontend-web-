@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Info } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { BackendTripReview } from "@/components/admin/backend-trip-review";
 import { DemoOnlyNotice, FilterButton, InboxRequestBoard, ReasonField, formatAdminDate } from "@/components/admin/inbox-requests";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -195,7 +196,10 @@ export default function AdminBookingsPage() {
     <AdminShell title="Trips & Bookings" permission="bookings.view">
       {(session) =>
         ADMIN_BACKEND_MODE ? (
-          <DemoOnlyNotice what="Trip verification and booking management" />
+          <div className="flex flex-col gap-6 pb-10">
+            <BackendTripReview session={session} />
+            <DemoOnlyNotice what="Booking management" />
+          </div>
         ) : (
           <div className="flex flex-col gap-5 pb-10">
             <div className="flex gap-2 border-b border-navy/10">
