@@ -32,6 +32,8 @@ export interface PlaceStay {
   price: number;
   description: string;
   image: PlaceImage;
+  /** Extra amenities beyond the tier's standard set, e.g. "Ayurveda Spa". */
+  extras?: string[];
 }
 
 export interface PlaceRestaurant {
@@ -97,9 +99,9 @@ export const MORE_PLACES: MorePlace[] = [
     name: "Varkala",
     heroImage: "beach",
     stays: [
-      { slug: "cliff-edge-resort", name: "Cliff Edge Resort", kind: "Resort", area: "North Cliff", km: 1.2, rating: 4.6, reviews: 88, tier: "premium", view: "Sea view", price: 7800, description: "A cliff-top resort with an infinity pool looking straight down the red laterite cliffs to the Arabian Sea.", image: "beach" },
+      { slug: "cliff-edge-resort", name: "Cliff Edge Resort", kind: "Resort", area: "North Cliff", km: 1.2, rating: 4.6, reviews: 88, tier: "premium", view: "Sea view", price: 7800, description: "A cliff-top resort with an infinity pool looking straight down the red laterite cliffs to the Arabian Sea.", image: "beach", extras: ["Ayurveda Spa", "Yoga Deck"] },
       { slug: "papanasam-beach-homestay", name: "Papanasam Beach Homestay", kind: "Homestay", area: "Near Papanasam Beach", km: 0.8, rating: 4.2, reviews: 41, tier: "budget", view: "Garden view", price: 1800, description: "A family-run homestay a short walk from the beach steps, with home-cooked Kerala breakfast.", image: "town" },
-      { slug: "janardhana-heritage-inn", name: "Janardhana Heritage Inn", kind: "Heritage", area: "Temple Junction", km: 0.4, rating: 4.3, reviews: 36, tier: "mid", view: "Courtyard view", price: 3400, description: "A restored nalukettu-style house near the old temple, with wooden pillars and a quiet courtyard.", image: "heritage" },
+      { slug: "janardhana-heritage-inn", name: "Janardhana Heritage Inn", kind: "Heritage", area: "Temple Junction", km: 0.4, rating: 4.3, reviews: 36, tier: "mid", view: "Courtyard view", price: 3400, description: "A restored nalukettu-style house near the old temple, with wooden pillars and a quiet courtyard.", image: "heritage", extras: ["Ayurveda Treatments"] },
       { slug: "varkala-station-hotel", name: "Varkala Station Hotel", kind: "Hotel", area: "Railway station road", km: 2.5, rating: 3.7, reviews: 29, tier: "budget", view: "Street view", price: 1200, description: "A plain, clean hotel convenient for early trains and group check-ins.", image: "town" },
     ],
     restaurants: [
@@ -145,9 +147,9 @@ export const MORE_PLACES: MorePlace[] = [
     name: "Athirappilly",
     heroImage: "forest",
     stays: [
-      { slug: "rainforest-falls-resort", name: "Rainforest Falls Resort", kind: "Resort", area: "Facing the falls", km: 1.0, rating: 4.7, reviews: 92, tier: "premium", view: "Waterfall view", price: 9200, description: "Rooms and decks facing the Athirappilly falls across the Chalakudy river gorge.", image: "forest" },
+      { slug: "rainforest-falls-resort", name: "Rainforest Falls Resort", kind: "Resort", area: "Facing the falls", km: 1.0, rating: 4.7, reviews: 92, tier: "premium", view: "Waterfall view", price: 9200, description: "Rooms and decks facing the Athirappilly falls across the Chalakudy river gorge.", image: "forest", extras: ["Guided Nature Treks"] },
       { slug: "chalakudy-riverside-cottages", name: "Chalakudy Riverside Cottages", kind: "Resort", area: "Chalakudy river bank", km: 3.0, rating: 4.3, reviews: 51, tier: "mid", view: "River view", price: 4200, description: "Cottages on the river bank with a private bathing ghat and forest walks.", image: "lake" },
-      { slug: "vazhachal-forest-homestay", name: "Vazhachal Forest Homestay", kind: "Homestay", area: "Vazhachal road", km: 5.0, rating: 4.1, reviews: 27, tier: "budget", view: "Forest view", price: 2200, description: "A small homestay on the forest edge; hornbills are often seen at breakfast.", image: "forest" },
+      { slug: "vazhachal-forest-homestay", name: "Vazhachal Forest Homestay", kind: "Homestay", area: "Vazhachal road", km: 5.0, rating: 4.1, reviews: 27, tier: "budget", view: "Forest view", price: 2200, description: "A small homestay on the forest edge; hornbills are often seen at breakfast.", image: "forest", extras: ["Guided Forest Treks"] },
       { slug: "athirappilly-gate-lodge", name: "Athirappilly Gate Lodge", kind: "Hotel", area: "Near the forest check post", km: 0.6, rating: 3.6, reviews: 19, tier: "budget", view: "Garden view", price: 1400, description: "Basic rooms near the check post for groups visiting the falls for a day.", image: "town" },
     ],
     restaurants: [
@@ -171,7 +173,7 @@ export const MORE_PLACES: MorePlace[] = [
     stays: [
       { slug: "round-heritage-hotel", name: "Round Heritage Hotel", kind: "Heritage", area: "Swaraj Round", km: 0.3, rating: 4.4, reviews: 76, tier: "mid", view: "City view", price: 3600, description: "An old merchant's building on the Round, a few minutes' walk from Vadakkunnathan temple.", image: "heritage" },
       { slug: "pooram-grand-hotel", name: "Pooram Grand Hotel", kind: "Hotel", area: "MG Road", km: 1.0, rating: 4.2, reviews: 110, tier: "mid", view: "City view", price: 3000, description: "A modern business hotel with banquet halls that take large wedding and school groups.", image: "pool" },
-      { slug: "peechi-lakeside-resort", name: "Peechi Lakeside Resort", kind: "Resort", area: "Peechi dam", km: 20.0, rating: 4.3, reviews: 39, tier: "premium", view: "Lake view", price: 5600, description: "A quiet lakeside resort near Peechi dam, about 40 minutes from the city.", image: "lake" },
+      { slug: "peechi-lakeside-resort", name: "Peechi Lakeside Resort", kind: "Resort", area: "Peechi dam", km: 20.0, rating: 4.3, reviews: 39, tier: "premium", view: "Lake view", price: 5600, description: "A quiet lakeside resort near Peechi dam, about 40 minutes from the city.", image: "lake", extras: ["Ayurveda Spa", "Yoga"] },
       { slug: "railway-road-residency", name: "Railway Road Residency", kind: "Hotel", area: "Railway station road", km: 1.5, rating: 3.6, reviews: 44, tier: "budget", view: "Street view", price: 1250, description: "A budget hotel near the railway and KSRTC stations.", image: "town" },
     ],
     restaurants: [
