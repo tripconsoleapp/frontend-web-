@@ -10,6 +10,7 @@
  */
 
 import { MORE_PLACES, type MenuStyle } from "./more-places";
+import { findBackendListing } from "./backend-listing-cache";
 
 export type MealType = "breakfast" | "lunch" | "dinner";
 export type DietType = "veg" | "non-veg" | "vegan" | "jain";
@@ -2430,8 +2431,9 @@ export function getRestaurantsForDestination(destinationId: string, mealType?: M
   );
 }
 
+/** A sample listing, or one the planner loaded from the backend this session. */
 export function getRestaurant(id: string) {
-  return RESTAURANTS.find((r) => r.id === id);
+  return RESTAURANTS.find((r) => r.id === id) ?? findBackendListing("restaurant", id);
 }
 
 export function findMenuItem(restaurant: Restaurant, itemId: string) {

@@ -16,6 +16,8 @@ import { SkipStayDialog } from "./skip-stay-dialog";
 import { useSelectedTripTheme } from "@/lib/trip-theme-store";
 import { hotelThemeMatch, themeFirst } from "@/lib/theme-services";
 import { ThemeFitBadge, ThemeServicesBanner } from "@/components/trips/theme-services-banner";
+import { ListingSourceNote } from "@/components/trips/listing-source-note";
+import { usePlannerListings } from "@/lib/backend-catalog";
 
 type SortKey = "best" | "price-low" | "price-high" | "rating";
 
@@ -59,7 +61,8 @@ export function HotelResults({ destinationId, template }: { destinationId: strin
   const templateQuery = template ? `?template=${template}` : "";
   const backHref = `/trips/create/services/hotel${templateQuery}`;
 
-  const allHotels = useMemo(() => getHotelsForDestination(destinationId), [destinationId]);
+  const sampleHotels = useMemo(() => getHotelsForDestination(destinationId), [destinationId]);
+  const { items: allHotels, source: listingSource } = usePlannerListings("hotel", destinationId, sampleHotels);
 
   const filtered = useMemo(() => {
     let list = allHotels.filter((h) => {
@@ -286,6 +289,8 @@ export function HotelResults({ destinationId, template }: { destinationId: strin
           onOnlyTheme={setThemeOnly}
         />
       )}
+
+      <ListingSourceNote source={listingSource} count={allHotels.length} noun="stays" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-body text-sm text-text-grey">
