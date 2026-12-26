@@ -25,7 +25,7 @@ import { RouteMap } from "@/components/trips/route-map";
 import { AddDestinationDrawer } from "@/components/trips/add-destination-drawer";
 import { DiscoveryEngine } from "@/components/trips/discovery/discovery-engine";
 import { ThemePlanner } from "@/components/trips/discovery/theme-planner";
-import { useSelectedTripTheme } from "@/lib/trip-theme-store";
+import { clearThemeAutoPlan, hasThemeAutoPlan, useSelectedTripTheme } from "@/lib/trip-theme-store";
 import {
   DestinationStop,
   DestinationStopCard,
@@ -186,6 +186,17 @@ export function DestinationsFlow({
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const tripTheme = useSelectedTripTheme();
+
+  // A trip started from a theme on /trips/new lands here with the theme's
+  // places ready to add.
+  useEffect(() => {
+    if (!hasThemeAutoPlan()) return;
+    const t = setTimeout(() => {
+      clearThemeAutoPlan();
+      setThemeOpen(true);
+    }, 400);
+    return () => clearTimeout(t);
+  }, []);
 
   // Optional, additive map-tap-to-add path (Phase B) — off by default, and
   // the map's onMapClick prop (Phase A, components/trips/route-map.tsx) is
