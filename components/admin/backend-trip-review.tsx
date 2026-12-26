@@ -8,7 +8,8 @@
  * status on their dashboard.
  */
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { BackendTripDetails } from "@/components/admin/backend-trip-details";
 import { FilterButton, ReasonField, formatAdminDate } from "@/components/admin/inbox-requests";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/admin/backend-client";
@@ -62,6 +63,7 @@ const SERVICE_LABEL: Record<string, string> = {
   HOTEL: "Stay",
   RESTAURANT: "Meals",
   ACTIVITY: "Activities",
+  DESTINATION: "Itinerary",
 };
 
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -116,6 +118,7 @@ function TripDecision({ trip, session, onDone }: { trip: AdminTrip; session: Adm
 }
 
 function TripCard({ trip, session, onDone }: { trip: AdminTrip; session: AdminSession; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
   const organizer = trip.organizer.organizerProfile?.displayName ?? trip.organizer.email ?? "Organizer";
   const route = trip.destinations.map((d) => d.locationName).join(" → ") || "—";
   const services = Array.from(new Set(trip.services.map((s) => SERVICE_LABEL[s.serviceType] ?? s.serviceType)));
@@ -126,7 +129,7 @@ function TripCard({ trip, session, onDone }: { trip: AdminTrip; session: AdminSe
     ["Travellers", `${trip.participantCount}${trip.staffCount ? ` + ${trip.staffCount} staff` : ""}`],
     ["Route", route],
     ["Services", services.join(", ") || "—"],
-    ["Cost snapshot", cost != null ? `${inr(cost)} (version ${trip.version})` : "—"],
+    ["Backend cost snapshot", cost != null ? `${inr(cost)} (version ${trip.version})` : "—"],
   ];
   return (
     <li className="rounded-2xl border border-navy/10 bg-white p-5" data-trip-id={trip.id}>
@@ -151,6 +154,19 @@ function TripCard({ trip, session, onDone }: { trip: AdminTrip; session: AdminSe
         <p className="mt-4 rounded-xl bg-navy/[0.03] p-3 font-body text-sm text-navy">
           Admin note{trip.reviewedAt ? ` (${formatAdminDate(trip.reviewedAt)})` : ""}: {trip.adminNote}
         </p>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="mt-4 inline-flex items-center gap-1.5 font-body text-sm font-semibold text-orange underline-offset-2 hover:underline"
+      >
+        {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />} {open ? "Hide trip details" : "View full trip details"}
+      </button>
+      {open && (
+        <div className="mt-3">
+          <BackendTripDetails tripId={trip.id} />
+        </div>
       )}
       <TripDecision trip={trip} session={session} onDone={onDone} />
     </li>
