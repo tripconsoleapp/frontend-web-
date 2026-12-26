@@ -69,7 +69,24 @@ export async function adminSignOutFromBackend() {
   }
 }
 
-async function refreshTokens(stored: StoredAdminTokens): Promise<StoredAdminTokens | null> {
+let refreshInFlight: Promise<StoredAdminTokens | null> | null = null;
+
+/** Gets a working session after `failed`'s access token was refused. One
+ *  refresh runs at a time and everyone waiting shares it: the backend ends
+ *  the session if an already used refresh token is sent again. */
+async function refreshTokens(failed: StoredAdminTokens): Promise<StoredAdminTokens | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const stored = adminTokenStore.get();
+  if (!stored) return null;
+  // Another request already refreshed while this one was waiting for its 401.
+  if (stored.accessToken !== failed.accessToken) return stored;
+  refreshInFlight = runRefresh(stored).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function runRefresh(stored: StoredAdminTokens): Promise<StoredAdminTokens | null> {
   try {
     const tokens = await apiFetch<AuthTokens>("/auth/refresh", { method: "POST", body: { refreshToken: stored.refreshToken } });
     const next = { ...stored, ...tokens };
