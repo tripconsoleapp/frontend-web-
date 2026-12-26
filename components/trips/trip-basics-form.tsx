@@ -21,7 +21,7 @@ import { TripTypeCard } from "@/components/trips/trip-type-card";
 import { TripSummaryPanel } from "@/components/trips/trip-summary-panel";
 import { DraftCostConsole } from "@/components/trips/cost/draft-cost-console";
 import { Template } from "@/lib/mock-templates";
-import { requestThemeAutoPlan, setSelectedTripTheme } from "@/lib/trip-theme-store";
+import { requestThemeAutoPlan, saveThemePicks, setSelectedTripTheme } from "@/lib/trip-theme-store";
 import type { TripThemeId } from "@/lib/trip-themes";
 import { ParticipantBreakdownEntry, getBasicsSummary, getReviewReturnHref, getTripMode, saveBasicsSummary, saveTripMode, getServicesDraft, saveServicesDraft, getBackendTripId, saveBackendTripId, resetTripDraft } from "@/lib/listing-draft";
 import { instantiateFromTemplate } from "@/lib/template-instantiate";
@@ -120,6 +120,7 @@ export function TripBasicsForm({
   resetDraft,
   tripId,
   initialTheme,
+  initialPlaceIds,
 }: {
   template?: Template;
   participants?: string;
@@ -136,9 +137,12 @@ export function TripBasicsForm({
    *  forwarded to CreateStepper so it can tell whether this browser's
    *  session actually holds that trip. See create-stepper.tsx. */
   tripId?: string;
-  /** Set when the trip was started from a theme on /trips/new: kept for
-   *  the trip, and the destinations step opens the theme planner. */
+  /** Set when the trip was started from a theme (/trips/new/theme): kept
+   *  for the trip. */
   initialTheme?: TripThemeId;
+  /** The theme's places chosen there; the destinations step puts them on
+   *  the route. With none, it opens the theme planner instead. */
+  initialPlaceIds?: string[];
 }) {
   const router = useRouter();
   const shouldReduce = useReducedMotion();
@@ -187,7 +191,8 @@ export function TripBasicsForm({
         resetTripDraft();
         if (initialTheme) {
           setSelectedTripTheme(initialTheme);
-          requestThemeAutoPlan();
+          if (initialPlaceIds?.length) saveThemePicks(initialPlaceIds);
+          else requestThemeAutoPlan();
         }
         router.replace("/trips/create/basics");
       }

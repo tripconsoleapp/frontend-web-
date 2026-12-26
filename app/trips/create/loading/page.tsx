@@ -11,9 +11,10 @@ export default async function TripSetupLoadingPage({
     entry?: string;
     reset?: string;
     theme?: string;
+    places?: string;
   }>;
 }) {
-  const { template: templateId, participants, mode, entry, reset, theme } = await searchParams;
+  const { template: templateId, participants, mode, entry, reset, theme, places } = await searchParams;
   const template = templateId ? getTemplateById(templateId) : undefined;
 
   const nextParams = new URLSearchParams();
@@ -23,6 +24,7 @@ export default async function TripSetupLoadingPage({
   if (entry) nextParams.set("entry", entry);
   if (reset) nextParams.set("reset", reset);
   if (theme) nextParams.set("theme", theme);
+  if (places) nextParams.set("places", places);
   const query = nextParams.toString();
 
   return (

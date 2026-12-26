@@ -2,19 +2,14 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, ArrowLeft, Check, CheckCircle2, Loader2, Moon, Plus, Sparkles, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { haversineDistanceKm } from "@/lib/discovery/geo";
+import { inRouteOrder, suggestionToStop } from "@/lib/theme-route";
 import { DestinationStop } from "@/components/trips/itinerary-stop-card";
+import { ThemePlaceCard } from "@/components/trips/discovery/theme-place-card";
 import { TRIP_THEMES, ThemeSuggestion, TripThemeId, getTripTheme, suggestPlacesForTheme } from "@/lib/trip-themes";
 import { setSelectedTripTheme, useSelectedTripTheme } from "@/lib/trip-theme-store";
-
-function suggestionToStop(s: ThemeSuggestion): DestinationStop {
-  const d = s.destination;
-  return { id: d.id, name: d.name, district: d.district, x: 0, y: 0, lat: d.lat, lng: d.lng, nights: s.nights, overnight: true };
-}
 
 /**
  * Theme-based planning: pick what the trip is about, and the places that
@@ -84,27 +79,9 @@ export function ThemePlanner({
     showToast(ok ? "success" : "error", ok ? `${s.destination.name} added to your trip.` : `Couldn't add ${s.destination.name}. Please try again.`);
   }
 
-  /** Nearest next place first, starting from the end of the route. */
-  function inRouteOrder(list: ThemeSuggestion[]): ThemeSuggestion[] {
-    if (!routeEnd || !Number.isFinite(routeEnd.lat) || !Number.isFinite(routeEnd.lng)) return list;
-    const left = [...list];
-    const ordered: ThemeSuggestion[] = [];
-    let here = routeEnd;
-    while (left.length > 0) {
-      let best = 0;
-      for (let i = 1; i < left.length; i++) {
-        if (haversineDistanceKm(here, left[i].destination) < haversineDistanceKm(here, left[best].destination)) best = i;
-      }
-      const [next] = left.splice(best, 1);
-      ordered.push(next);
-      here = next.destination;
-    }
-    return ordered;
-  }
-
   async function addAll() {
     let added = 0;
-    for (const s of inRouteOrder(notAdded)) {
+    for (const s of inRouteOrder(notAdded, routeEnd)) {
       // One at a time, so each stop is saved in this order.
       if (await add(s)) added++;
     }
@@ -191,42 +168,21 @@ export function ThemePlanner({
                 const added = isAdded(s);
                 const busy = pending.has(s.destination.id);
                 return (
-                  <div key={s.destination.id} className="flex flex-col overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
-                    <div className="relative h-36 w-full bg-navy/10">
-                      <Image src={s.destination.image} alt={s.destination.name} fill sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover" />
-                      <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 font-body text-[11px] font-semibold uppercase tracking-wide text-navy shadow-sm">
-                        {i === 0 ? "Best match" : `#${i + 1}`}
-                      </span>
-                    </div>
-                    <div className="flex flex-1 flex-col gap-2 p-4">
-                      <div>
-                        <p className="font-heading text-base font-bold text-navy">{s.destination.name}</p>
-                        <p className="font-body text-xs text-text-grey">{s.destination.district}</p>
-                      </div>
-                      <p className="font-body text-sm text-navy">{s.why}</p>
-                      <p className="flex items-center gap-1 font-body text-xs text-text-grey">
-                        <Moon size={12} /> Suggested {s.nights} night{s.nights === 1 ? "" : "s"} &middot; Best {s.destination.bestTimeToVisit}
-                      </p>
-                      {s.alsoFits.length > 0 && (
-                        <p className="font-body text-xs text-text-grey">
-                          Also good for: {s.alsoFits.map((t) => t.label).join(", ")}
-                        </p>
+                  <ThemePlaceCard key={s.destination.id} suggestion={s} rank={i + 1}>
+                    <button
+                      type="button"
+                      onClick={() => addOne(s)}
+                      disabled={added || busy}
+                      className={cn(
+                        "mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 font-body text-sm font-semibold transition-colors",
+                        added ? "bg-mint/50 text-navy" : "bg-navy text-white hover:bg-navy/90",
+                        busy && "opacity-60"
                       )}
-                      <button
-                        type="button"
-                        onClick={() => addOne(s)}
-                        disabled={added || busy}
-                        className={cn(
-                          "mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-4 py-2 font-body text-sm font-semibold transition-colors",
-                          added ? "bg-mint/50 text-navy" : "bg-navy text-white hover:bg-navy/90",
-                          busy && "opacity-60"
-                        )}
-                      >
-                        {added ? <Check size={14} /> : busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                        {added ? "Added to trip" : "Add to trip"}
-                      </button>
-                    </div>
-                  </div>
+                    >
+                      {added ? <Check size={14} /> : busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                      {added ? "Added to trip" : "Add to trip"}
+                    </button>
+                  </ThemePlaceCard>
                 );
               })}
             </div>
