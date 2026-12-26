@@ -89,6 +89,8 @@ export function ThemeStart({ themeId }: { themeId?: TripThemeId }) {
         })}
       </div>
 
+      <p className="font-body text-xs text-text-grey">Photos show the kind of scenery to expect and may not be of the exact place.</p>
+
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between gap-4 border-t border-navy/10 bg-white px-10 py-4 lg:left-60">
         <p className="font-body text-sm text-text-grey" aria-live="polite">
           {picked.length === 0
