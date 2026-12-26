@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { TripBasicsForm } from "@/components/trips/trip-basics-form";
 import { getTemplateById } from "@/lib/mock-templates";
+import { getTripTheme } from "@/lib/trip-themes";
 
 export default async function TripBasicsPage({
   searchParams,
@@ -12,9 +13,10 @@ export default async function TripBasicsPage({
     entry?: string;
     reset?: string;
     tripId?: string;
+    theme?: string;
   }>;
 }) {
-  const { template: templateId, participants, mode, entry, reset, tripId } = await searchParams;
+  const { template: templateId, participants, mode, entry, reset, tripId, theme } = await searchParams;
   const template = templateId ? getTemplateById(templateId) : undefined;
 
   return (
@@ -26,6 +28,7 @@ export default async function TripBasicsPage({
         initialEntry={entry === "scheduled" ? "scheduled" : undefined}
         resetDraft={reset === "1"}
         tripId={tripId}
+        initialTheme={reset === "1" ? getTripTheme(theme)?.id : undefined}
       />
     </AppShell>
   );
